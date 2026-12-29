@@ -123,8 +123,9 @@ internal static class NativeAdventureShell
                 adv.SetVar("ADVENTURE_DEF_PREFAB", templateAdv.AdventureDefPrefab);
             if (definition.Client.ChooserSortOrder > 0)
                 adv.SetVar("SORT_ORDER", definition.Client.ChooserSortOrder);
+            string textKey = "adventure." + definition.Id;
             if (!string.IsNullOrEmpty(definition.Client.ChooserTitle))
-                SetLocText(adv, "NAME", definition.Client.ChooserTitle);
+                SetLocText(adv, "NAME", LocalUiText.Get(textKey + ".title", definition.Client.ChooserTitle));
 
             if (string.IsNullOrEmpty(data.AdventureSubDefPrefab))
                 data.SetVar("ADVENTURE_SUB_DEF_PREFAB", templateData.AdventureSubDefPrefab);
@@ -137,8 +138,9 @@ internal static class NativeAdventureShell
                 data.SetVar("DUNGEON_CRAWL_SAVE_HERO_USING_HERO_DB_ID", true);
             if (!string.IsNullOrEmpty(definition.Client.ChooserDescription))
             {
-                SetLocText(data, "DESCRIPTION", definition.Client.ChooserDescription);
-                SetLocText(data, "SHORT_DESCRIPTION", definition.Client.ChooserDescription);
+                string description = LocalUiText.Get(textKey + ".description", definition.Client.ChooserDescription);
+                SetLocText(data, "DESCRIPTION", description);
+                SetLocText(data, "SHORT_DESCRIPTION", description);
             }
             else if (data.Description != null && !string.IsNullOrEmpty(data.Description.GetString())
                 && (data.ShortDescription == null || data.ShortDescription.GetString().Length < 20))
@@ -146,7 +148,7 @@ internal static class NativeAdventureShell
                 data.SetVar("SHORT_DESCRIPTION", data.Description);
             }
             if (!string.IsNullOrEmpty(definition.Client.CompleteBanner))
-                SetLocText(data, "COMPLETE_BANNER_TEXT", definition.Client.CompleteBanner);
+                SetLocText(data, "COMPLETE_BANNER_TEXT", LocalUiText.Get(textKey + ".complete", definition.Client.CompleteBanner));
 
             EnsureScenarioRecord(definition);
             EnsureGuestHeroRecords(definition);

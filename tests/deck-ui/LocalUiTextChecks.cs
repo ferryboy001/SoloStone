@@ -15,6 +15,10 @@ internal static class LocalUiTextChecks
         }
 
         var english = Read(prefix + "enUS.json");
+        check(english["adventure.blackrock-crash.title"] == "Blackrock Crash"
+            && english["adventure.blackrock-crash.description"].StartsWith("Dalaran crashed into Blackrock Mountain!")
+            && english["adventure.blackrock-crash.complete"] == "Blackrock Crash Cleared!",
+            "English Blackrock Crash chooser and completion text");
         string englishHelp = string.Format(english["help.body"], NativeHelpText.DiscordInvite);
         string[] helpLines = englishHelp.Split('\n');
         check(english["help.body"] == NativeHelpText.BodyFormat && englishHelp == NativeHelpText.Body,
@@ -52,6 +56,10 @@ internal static class LocalUiTextChecks
         {
             check(LocalUiText.Get("menu.change-profile", "") == "切换存档" && LocalUiText.Get("menu.report-issue", "") == "报告问题",
                 "Chinese game menu entries");
+            check(LocalUiText.Get("adventure.blackrock-crash.title", "") == "黑石山大冲撞"
+                && LocalUiText.Get("adventure.blackrock-crash.description", "").Contains("怪盗军团")
+                && LocalUiText.Get("adventure.blackrock-crash.complete", "") == "黑石山大冲撞通关！",
+                "Chinese Blackrock Crash chooser and completion text");
             check(LocalUiText.Get("report.title", "") == "报告问题" && LocalUiText.Get("report.export", "") == "导出日志"
                 && NativeReportText.BusyHeader == "正在导出日志" && NativeReportText.BusyBody.Contains("Discord")
                 && NativeReportText.ReadyHeader == "报告已就绪",

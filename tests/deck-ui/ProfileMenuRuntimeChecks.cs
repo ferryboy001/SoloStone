@@ -119,6 +119,11 @@ static partial class ProfileMenuRuntimeHarness
     }
     private sealed partial class NativeProfileMenu
     {
+        private sealed class AccessibilityMenu
+        {
+            internal void Reset(bool keepSelection) { }
+        }
+
         private readonly List<UIBButton> rows = new();
         private readonly List<object> slices = new();
         private readonly List<GameObject> owned = new();
@@ -148,6 +153,8 @@ static partial class ProfileMenuRuntimeHarness
         private PegUIElement tooltipTraceRow;
         private TooltipZone tooltipTraceZone;
         private readonly ClickLockout lockout = new();
+        private readonly AccessibilityMenu accessibility = new();
+        private string accessibilityTitle, previousAccessibilityTitle;
         private string heading;
         private void Header(string value) => heading = value;
         private void Axes() { }

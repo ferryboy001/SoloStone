@@ -76,6 +76,7 @@ internal static class NativeProfileSelector
     {
         popup?.SampleTooltipTrace();
         popup?.SamplePaceCheck();
+        popup?.UpdateAccessibility();
         if (popup != null && popup.IsShown()) return;
         if (!startupPending || quitting || DialogManager.Get() == null || UniversalInputManager.Get() == null
             || UniversalInputManager.Get().IsDialogActive() || !SceneMgr.IsInitialized() || SceneMgr.Get().IsTransitioning()) return;
@@ -507,6 +508,32 @@ internal sealed class NativeProfileMenu : ButtonListMenu
     private TooltipZone tooltipTraceZone;
     private readonly ClickLockout lockout = new ClickLockout();
     private readonly TextInputRetry nameRetry = new TextInputRetry();
+    private readonly MaccessMenu accessibility = new MaccessMenu();
+    private string accessibilityTitle;
+    private string previousAccessibilityTitle;
+
+    internal void UpdateAccessibility()
+    {
+        if (!IsShown() || editing || loading || DialogManager.Get()?.ShowingDialog() == true)
+        {
+            accessibility.Suspend();
+            return;
+        }
+        accessibility.Update(accessibilityTitle, () => HandleEscape(), WizardOrder);
+    }
+
+    private static int WizardOrder(string id)
+    {
+        if (id == "save.name") return -1;
+        if (id == "save.create") return 1;
+        if (id == "save.cancel") return 2;
+        return 0;
+    }
+
+    private void Accessible(string id, Func<string> label, Action action)
+    {
+        accessibility.Add(id, label, () => { if (!Locked() && !loading) action(); });
+    }
     private Mesh fieldsMesh;
 
     private bool Locked() => lockout.Blocks(Time.realtimeSinceStartup);
@@ -584,9 +611,12 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         paceMeshes.Clear();
         owned.Clear(); rows.Clear(); slices.Clear(); beforeLayout.Clear(); afterLayout.Clear(); unsized.Clear(); fieldRows.Clear(); fieldsContent = null; fieldsLayout = null; controls.Clear(); selectedControls.Clear();
         nameText = null; nameColor = null; unitPlank = null; cheatList = null; cheatRows = 0; cheatPitch = 0; unitWorld = 0; unitScale = 1; kitScale = 0;
-        Header(wizard ? LocalUiText.Get("save.create", "Create save")
+        accessibilityTitle = wizard ? LocalUiText.Get("save.create", "Create save")
             : !pacePage ? LocalUiText.Get("save.choose", "Choose save")
-            : difficultyPage ? LocalUiText.Get("save.difficulty", "NPC Difficulty") : LocalUiText.Get("save.pace", "Pace"));
+            : difficultyPage ? LocalUiText.Get("save.difficulty", "NPC Difficulty") : LocalUiText.Get("save.pace", "Pace");
+        Header(accessibilityTitle);
+        accessibility.Reset(accessibilityTitle == previousAccessibilityTitle);
+        previousAccessibilityTitle = accessibilityTitle;
         Axes();
         if (wizard) BuildWizard(ProfileFormKit.Ready); else if (pacePage) { if (difficultyPage) BuildDifficulty(ProfileFormKit.Ready); else BuildPace(ProfileFormKit.Ready); } else BuildSlots(ProfileFormKit.Ready);
         if (shown) Show();
@@ -676,8 +706,10 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         var cancel = Plank("ProfileCreateCancel", "save.cancel", NativeStrings.Get("GLOBAL_CANCEL", "Cancel"), _ => { wizard = false; Build(); }, false);
         if (kit) KitScale();
         PegUIElement name = Plate("ProfileName", LocalUiText.Get("save.name", "Name"), saveName, out nameText);
-        if (name == null) { Label("ProfileNameLabel", LocalUiText.Get("save.save-name", "Save name"), LabelColor, 1); var plank = Plank("ProfileName", "save.name", saveName, _ => EditName()); name = plank; nameText = ProfileFormKit.Label(plank); }
+        if (name == null) { Label("ProfileNameLabel", LocalUiText.Get("save.save-name", "Save name"), LabelColor, 1); var plank = Plank("ProfileName", null, saveName, _ => EditName()); name = plank; nameText = ProfileFormKit.Label(plank); }
         else { controls[name] = "save.name"; name.AddEventListener(UIEventType.RELEASE, _ => { if (!Locked()) EditName(); }); }
+        controls[name] = "save.name";
+        Accessible("save.name", () => LocalUiText.Get("save.name", "Name") + ": " + saveName, EditName);
         nameColor = ProfileFormKit.GetColor(nameText);
         string metaLabel = LocalUiText.Get("save.meta." + ProfileCatalog.MetaId, ProfileCatalog.MetaLabel);
         PegUIElement meta = Plate("ProfileMeta", LocalUiText.Get("save.meta", "Meta"), metaLabel, out _);
@@ -850,6 +882,11 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         if (locked) control.SetEnabled(false);
         control.name = wrapper.name + "Control";
         controls[control] = semanticId;
+        Accessible(semanticId, () => MaccessMenu.State(summary == null ? title : title + ", " + summary, read(), !locked), () =>
+        {
+            try { if (choose()) Build(); }
+            catch (Exception error) { NativeProfileSelector.ShowError(error.Message); }
+        });
         if (read()) selectedControls.Add(control);
         var name = Caption(content.transform, title, locked ? new Color(.5f, .5f, .5f) : LabelColor, .8f);
         var stats = summary == null ? null : Caption(content.transform, summary, new Color(.76f, .72f, .63f), .6f);
@@ -1205,7 +1242,12 @@ internal sealed class NativeProfileMenu : ButtonListMenu
     private UIBButton Plank(string id, string semanticId, string label, UIEvent.Handler action, bool slice = true)
     {
         var row = CreateMenuButton(id, label, e => { if (!Locked()) action(e); }); rows.Add(row); owned.Add(row.gameObject);
-        if (semanticId != null) controls[row] = semanticId;
+        if (semanticId != null)
+        {
+            controls[row] = semanticId;
+            Accessible(semanticId, () => MaccessMenu.State(label, selectedControls.Contains(row), row.IsEnabled()),
+                () => { if (row.IsEnabled()) action(null); });
+        }
         if (semanticId == "save.create" || semanticId == "save.cancel" || semanticId == "save.pace.back" || semanticId == "save.difficulty.back" || semanticId == "save.cheat.heading")
             TrackPace(semanticId, camera => ColliderScreen(row.gameObject, camera) ?? MeshScreen(row.gameObject, camera));
         if (slice) slices.Add(new Slice { Object = row.gameObject });
@@ -1478,6 +1520,8 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         });
         header.AddEventListener(UIEventType.ROLLOUT, _ => { ProfileFormKit.SetColor(label, LabelColor); note?.HideTooltip(); });
         controls[header] = "save.cheat.heading";
+        Accessible("save.cheat.heading", () => MaccessMenu.State(LocalUiText.Get("save.sandbox", "Sandbox (optional)"), cheatsOpen),
+            () => { cheatsOpen = !cheatsOpen; Build(); });
         TrackPace("sandbox.heading", camera => MeshScreen(wrapper, camera));
         if (cheatsOpen) selectedControls.Add(header);
         slices.Add(new Slice { Object = wrapper, Text = arrow == null });
@@ -1607,6 +1651,15 @@ internal sealed class NativeProfileMenu : ButtonListMenu
             if (box.IsChecked()) selectedControls.Add(box); else selectedControls.Remove(box);
         });
         controls[box] = semanticId;
+        Accessible(semanticId, () => MaccessMenu.State(label, read()), () =>
+        {
+            try { write(!read()); }
+            catch (Exception error) { NativeProfileSelector.ShowError(error.Message); return; }
+            box.SetChecked(read());
+            if (rebuild) Build();
+            else if (read()) selectedControls.Add(box);
+            else selectedControls.Remove(box);
+        });
         TrackPace(semanticId, camera => MeshScreen(box.gameObject, camera));
         if (read()) selectedControls.Add(box);
         return box;
@@ -1715,7 +1768,13 @@ internal sealed class NativeProfileMenu : ButtonListMenu
         editing = true; pendingName = saveName;
         ProfileFormKit.SetText(nameText, "");
         input.UseTextInput(parms);
-        if (input.IsTextInputActive()) { nameRetry.Reset(); return; }
+        if (input.IsTextInputActive())
+        {
+            accessibility.Suspend();
+            MaccessMenu.AllowTextInput();
+            nameRetry.Reset();
+            return;
+        }
         // Native input field not ready yet (UseTextInput returned without taking input): put the name back, try again soon.
         editing = false;
         ProfileFormKit.SetText(nameText, saveName);

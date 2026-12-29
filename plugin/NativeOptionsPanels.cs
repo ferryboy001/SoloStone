@@ -64,6 +64,8 @@ internal static class NativeOptionsPanels
         internal int ShownFrame;
         internal string Visible;
         internal float Scale = 1;
+        internal readonly MaccessMenu Accessibility = new MaccessMenu();
+        internal string AccessibilityRows;
     }
 
     // AnimationUtil.ShowWithPunch runs its coroutine on the root's first MonoBehaviour; SoundOptionsMenu, the prefab's only one, is
@@ -314,6 +316,7 @@ internal static class NativeOptionsPanels
     {
         bool shown = panel.Shown;
         panel.Shown = false;
+        panel.Accessibility.Suspend();
         // Show set the game's dialog flag; a root destroyed or switched off by something else still clears it.
         if (panel.Root == null || !panel.Root.activeSelf) { if (shown) UniversalInputManager.Get()?.SetGameDialogActive(false); return; }
         UniversalInputManager.Get()?.SetGameDialogActive(false);
@@ -545,7 +548,9 @@ internal static class NativeOptionsPanels
         if (panel.Root == null || !panel.Root.activeInHierarchy) { Hide(panel); return; } // Destroyed or hidden by something else.
         try
         {
-            if (panel.Settled && Signature(panel) == panel.Visible) return;
+            string signature = Signature(panel);
+            UpdateAccessibility(panel, signature);
+            if (panel.Settled && signature == panel.Visible) return;
             Layout(panel);
             bool still = Time.frameCount > panel.ShownFrame + 2
                 && (panel.Root.transform.localScale - panel.Normal).sqrMagnitude <= panel.Normal.sqrMagnitude * 1e-6f;
@@ -556,6 +561,35 @@ internal static class NativeOptionsPanels
             log?.LogWarning("OPTIONS_PANEL " + panel.Key + " layout: " + error.Message);
             GoBack(panel);
         }
+    }
+
+    private static void UpdateAccessibility(Panel panel, string signature)
+    {
+        if (DialogManager.Get()?.ShowingDialog() == true)
+        {
+            panel.Accessibility.Suspend();
+            return;
+        }
+        if (panel.AccessibilityRows != signature)
+        {
+            panel.AccessibilityRows = signature;
+            panel.Accessibility.Reset(true);
+            foreach (var row in Live(panel).Where(Wanted).OrderBy(row => row.Column))
+            {
+                var control = (PegUIElement)row.Control;
+                panel.Accessibility.Add(row.Id,
+                    () => control is CheckBox box
+                        ? MaccessMenu.State(LocalUiText.Get(row.Id, row.Name), box.IsChecked(), box.IsEnabled())
+                        : ((UIBButton)control).GetText(),
+                    () => { if (control.IsEnabled()) control.TriggerRelease(); });
+            }
+            if (panel.Back != null)
+                panel.Accessibility.Add("back", () => panel.Back.GetText(), () => GoBack(panel));
+            if (panel.Done != null)
+                panel.Accessibility.Add("done", () => panel.Done.GetText(), () => { if (panel.Back == null) GoBack(panel); else Close(panel); });
+        }
+        panel.Accessibility.Update(LocalUiText.Get(OptionsPanelText.ButtonId(panel.Key), OptionsPanelText.Title(panel.Key)),
+            () => GoBack(panel));
     }
 
     private static List<Row> Live(Panel panel) => panel.Rows.Where(row => row.Control != null).ToList();

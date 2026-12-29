@@ -10,6 +10,7 @@ internal static partial class NativeArena
     private static float nextPresentation;
     private static void UpdatePresentation()
     {
+        NativeArenaMenu.UpdateAccessibility();
         if (!InDraft || reloadingDraft || Time.realtimeSinceStartup < nextPresentation) return;
         nextPresentation = Time.realtimeSinceStartup + .5f;
         var landing = ArenaLandingPageManager.Get();
@@ -269,6 +270,14 @@ internal sealed class NativeArenaMenu : ButtonListMenu
     private readonly Dictionary<PegUIElement, string> controls = new Dictionary<PegUIElement, string>();
     private bool shown;
     internal static bool IsOpen => active != null && active.shown;
+    private readonly MaccessMenu accessibility = new MaccessMenu();
+
+    internal static void UpdateAccessibility()
+    {
+        if (!IsOpen) return;
+        if (DialogManager.Get()?.ShowingDialog() == true) active.accessibility.Suspend();
+        else active.accessibility.Update(NativeStrings.Get("GLOBAL_ARENA", "Arena"), Close);
+    }
 
     internal static IEnumerable<KeyValuePair<PegUIElement, string>> Controls
     {
@@ -324,6 +333,8 @@ internal sealed class NativeArenaMenu : ButtonListMenu
         if (!enabled) NativeButtonTint.Apply(button, NativeButtonTint.Tint.Grey);
         rows.Add(button);
         controls[button] = id;
+        accessibility.Add(id, () => MaccessMenu.State(label, false, enabled),
+            () => { if (enabled && active == this) selected(); });
     }
 
     protected override void LayoutMenu()
@@ -361,6 +372,7 @@ internal sealed class NativeArenaMenu : ButtonListMenu
     {
         if (!shown) { gameObject.SetActive(false); return; }
         shown = false;
+        accessibility.Suspend();
         base.Hide();
     }
 

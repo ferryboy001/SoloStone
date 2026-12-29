@@ -1974,6 +1974,9 @@ internal static class NativeDuelsMode
         }
     }
 
+    private static readonly System.Reflection.MethodInfo DuelsTrayCardId =
+        AccessTools.Method(typeof(CardWithPremiumStatus), "get_cardId", System.Type.EmptyTypes);
+
     private static void ApplyDuelsDeckPremiums(List<CardWithPremiumStatus> deckCardList)
     {
         if (!IsDuelsAdventureActive || deckCardList == null || deckCardList.Count == 0) return;
@@ -1990,7 +1993,7 @@ internal static class NativeDuelsMode
         }
         foreach (var item in deckCardList)
         {
-            if (item != null && byDbf.TryGetValue(item.cardId, out var queue) && queue.Count > 0)
+            if (item != null && byDbf.TryGetValue(Convert.ToInt64(DuelsTrayCardId.Invoke(item, null)), out var queue) && queue.Count > 0)
                 item.premium = queue.Dequeue();
         }
     }
@@ -2050,13 +2053,18 @@ internal static class NativeDuelsMode
         {
             var setUp = AccessTools.Method(typeof(AdventureDungeonCrawlDisplay), "SetUpDeckList");
             if (setUp == null) return;
-            var converted = new List<CardWithPremiumStatus>();
+            var cardIds = new List<long>();
+            var premiums = new List<TAG_PREMIUM>();
             foreach (RunDeckSlot slot in run.VisibleSlots)
             {
                 int dbf = FindCard(slot.CardId)?.AssetId ?? 0;
-                if (dbf > 0)
-                    converted.Add(new CardWithPremiumStatus(dbf, (TAG_PREMIUM)Math.Max(0, Math.Min(3, slot.Premium))));
+                if (dbf <= 0) continue;
+                cardIds.Add(dbf);
+                premiums.Add((TAG_PREMIUM)Math.Max(0, Math.Min(3, slot.Premium)));
             }
+            var converted = CardWithPremiumStatus.ConvertList(cardIds);
+            for (int i = 0; i < converted.Count; i++)
+                converted[i].premium = premiums[i];
             setUp.Invoke(display, new object[] { converted, true, true, null, null, null, null });
         }
         catch (Exception error)
