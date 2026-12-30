@@ -346,7 +346,8 @@ internal static class NativeMercenariesOverlay
             }
             finally { GUILayout.EndHorizontal(); }
         }
-        teamName = GUILayout.TextField(teamName, 100);
+        teamName = GUILayout.TextField(teamName);
+        if (teamName.Length > 100) teamName = teamName.Substring(0, 100);
         if (Click("Save new party")) Act(() => editingTeam = session.SaveTeam(null, teamName).Id);
         if (Click("Update loaded party", editingTeam != null)) Act(() => session.SaveTeam(editingTeam, teamName));
         GUILayout.Label("Collection – select a mercenary for abilities, equipment, training and tasks");
