@@ -16,4 +16,3 @@ for i in range(721,821):
  if n<3:print(i,r[0][:9],r[1][9:14],r[2][9:14])
  n+=1
 print('pairs',n)
-
