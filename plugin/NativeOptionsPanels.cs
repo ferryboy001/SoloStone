@@ -62,10 +62,10 @@ internal static class NativeOptionsPanels
         internal readonly List<Row> Rows = new List<Row>();
         internal bool Shown, Settled;
         internal int ShownFrame;
-        internal string Visible;
+        internal (ulong Mask, string Signature) Visible;
         internal float Scale = 1;
         internal readonly MaccessMenu Accessibility = new MaccessMenu();
-        internal string AccessibilityRows;
+        internal (ulong Mask, string Signature)? AccessibilityRows;
     }
 
     // AnimationUtil.ShowWithPunch runs its coroutine on the root's first MonoBehaviour; SoundOptionsMenu, the prefab's only one, is
@@ -304,7 +304,7 @@ internal static class NativeOptionsPanels
         panel.Root.transform.localScale = panel.Normal;
         UniversalInputManager.Get()?.SetGameDialogActive(true);
         panel.Root.SetActive(true);
-        panel.Shown = true; panel.Settled = false; panel.Visible = null; panel.ShownFrame = Time.frameCount;
+        panel.Shown = true; panel.Settled = false; panel.Visible = default; panel.ShownFrame = Time.frameCount;
         try { Layout(panel); }
         catch (Exception error) { Hide(panel); Fail(panel.Key, error); return; }
         // The open punch is cosmetic: without it the panel just appears at its normal size.
@@ -548,9 +548,9 @@ internal static class NativeOptionsPanels
         if (panel.Root == null || !panel.Root.activeInHierarchy) { Hide(panel); return; } // Destroyed or hidden by something else.
         try
         {
-            string signature = Signature(panel);
-            UpdateAccessibility(panel, signature);
-            if (panel.Settled && signature == panel.Visible) return;
+            var visible = ReadVisibility(panel);
+            UpdateAccessibility(panel, visible);
+            if (panel.Settled && visible.Equals(panel.Visible)) return;
             Layout(panel);
             bool still = Time.frameCount > panel.ShownFrame + 2
                 && (panel.Root.transform.localScale - panel.Normal).sqrMagnitude <= panel.Normal.sqrMagnitude * 1e-6f;
@@ -563,16 +563,16 @@ internal static class NativeOptionsPanels
         }
     }
 
-    private static void UpdateAccessibility(Panel panel, string signature)
+    private static void UpdateAccessibility(Panel panel, (ulong Mask, string Signature) visible)
     {
         if (DialogManager.Get()?.ShowingDialog() == true)
         {
             panel.Accessibility.Suspend();
             return;
         }
-        if (panel.AccessibilityRows != signature)
+        if (!panel.AccessibilityRows.HasValue || !panel.AccessibilityRows.Value.Equals(visible))
         {
-            panel.AccessibilityRows = signature;
+            panel.AccessibilityRows = visible;
             panel.Accessibility.Reset(true);
             foreach (var row in Live(panel).Where(Wanted).OrderBy(row => row.Column))
             {
@@ -591,6 +591,23 @@ internal static class NativeOptionsPanels
         panel.Accessibility.Update(LocalUiText.Get(OptionsPanelText.ButtonId(panel.Key), OptionsPanelText.Title(panel.Key)),
             () => GoBack(panel));
     }
+
+    private static bool TryVisibleMask(Panel panel, out ulong mask)
+    {
+        mask = 0;
+        var rows = panel.Rows;
+        if (rows.Count > 64) return false;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (row.Control != null && Wanted(row))
+                mask |= 1UL << i;
+        }
+        return true;
+    }
+
+    private static (ulong Mask, string Signature) ReadVisibility(Panel panel) =>
+        TryVisibleMask(panel, out ulong mask) ? (mask, null) : (0UL, Signature(panel));
 
     private static List<Row> Live(Panel panel) => panel.Rows.Where(row => row.Control != null).ToList();
 
@@ -626,7 +643,7 @@ internal static class NativeOptionsPanels
             }
             if (list.Count != 0) shown.Add(list);
         }
-        panel.Visible = Signature(panel);
+        panel.Visible = ReadVisibility(panel);
         if (shown.Count == 0) return;
 
         if (!Span(panel.Frame.gameObject, right, up, false, out PanelRect frame)) throw new InvalidOperationException("no frame bounds");

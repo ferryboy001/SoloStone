@@ -171,10 +171,11 @@ public static class Canonical
             // Existing recorded fingerprints included this counter only in Monster Hunt.
             if (recorded && entity is Controller && !game.MonsterHunt)
                 keys = keys.Where(tag => tag != SabberStoneCore.Actions.CardClassRules.NonRogueHandEntries);
-            // Existing recorded fingerprints predate the TITANS secret-trigger and Paradise location-use counters.
+            // Existing recorded fingerprints predate the TITANS secret-trigger, Paradise location-use, and restored-health counters.
             if (recorded && entity is Controller)
                 keys = keys.Where(tag => tag != SabberStoneCore.Actions.CombatRules.SecretTriggeredCount
-                    && tag != SabberStoneCore.Actions.LocationRules.UsesThisGame);
+                    && tag != SabberStoneCore.Actions.LocationRules.UsesThisGame
+                    && tag != GameTag.AMOUNT_HEALED_THIS_GAME);
 #endif
             // Ignore visibility assigned to a specific enchantment actor in published fingerprints.
             if (recorded && entity is Enchantment && !entity.Card.Tags.ContainsKey(GameTag.ENCHANTMENT_INVISIBLE))

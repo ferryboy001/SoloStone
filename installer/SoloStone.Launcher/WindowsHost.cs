@@ -237,7 +237,16 @@ namespace SoloStone
                         var outcome=Health.Classify(false,timedOut,timedOut?null:exitCode);
                         bool repairRules=false;
                         string stop=LaunchStop.Message(timedOut,exitCode,code=>ExitMessage(code,reports,run,record,isolated,()=>repairRules=true));
+                        if(stop==LaunchStop.NoConfirmMessage)
+                            InstallerLog.Write(record.Root,LoaderHygiene.FormatNoConfirmDiagnostics(record.Client,started,record.Payload?.Files?.Keys));
                         stop+=" Last stage: "+StartupStage.Last(reports,run)+".";
+                        if(!timedOut && exitCode==0) {
+                            string upgradeHint=engine.UnconfirmedUpgradeMessage(reports,run,record.Client,started);
+                            if(upgradeHint!=null) {
+                                InstallerLog.Write(record.Root,upgradeHint);
+                                stop+=" "+upgradeHint;
+                            }
+                        }
                         if((timedOut || exitCode==0 || exitCode==Health.ExitStartupError) && record.ClientVersion=="37.0.0")
                             stop+=" If this repeats, check for a newer Hearthstone build in Battle.net before updating your client copy.";
                         if (sandbox == null && isolated) WindowsSandbox.Recover(record.Root);

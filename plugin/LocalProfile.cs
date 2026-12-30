@@ -794,7 +794,9 @@ public sealed partial class LocalProfile : IDisposable
     // V33 adds timed Blackrock runs and four feats that V32 rejects. Every V32 save upgrades with a .v32.bak backup.
     // V34: Duels runs persist Heroic/PendingHeroic/ratings/BestRunWins, 0-win Heroic reward receipts, and relaxed
     // active-run lists that V33 rejects on load; every V33 save upgrades with a .v33.bak backup.
-    private const int CurrentVersion = 34;
+    // V35: FairPackRules v3 Wild Signature pack receipts and premium Mass Disenchant receipts; V34 rejects both on
+    // load. Every V34 save upgrades with a .v34.bak backup.
+    private const int CurrentVersion = 35;
     internal const int SaveVersion = CurrentVersion;
     internal const string ClassicFormat = "Classic";
     internal const string StandardFormat = "Standard";
@@ -1040,7 +1042,7 @@ public sealed partial class LocalProfile : IDisposable
 
     // Versions the constructor loads (older ones are upgraded in place). The startup preflight shares this so the two cannot drift.
     internal static bool IsSupportedVersion(int version) =>
-        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == 30 || version == AdventureFeatsVersion || version == 32 || version == 33 || version == CurrentVersion;
+        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == 30 || version == AdventureFeatsVersion || version == 32 || version == 33 || version == 34 || version == CurrentVersion;
 
     public LocalProfile(string path) : this(path, false) { }
 
@@ -2108,6 +2110,44 @@ public sealed partial class LocalProfile : IDisposable
         .Select(row => new LocalCardCount { Id = row.Id, Premium = row.Premium, Count = ProgressionGrantedCount(profile, row.Id, row.Premium) });
     internal IReadOnlyList<LocalCardCount> ProgressionCards => ProgressionCardCounts(data).ToArray();
     internal IReadOnlyList<LocalCardCount> StoredOwnedCards => data.Collection.Concat(data.PremiumCollection).Select(Copy).ToArray();
+    internal static Dictionary<(string Id, int Premium), int> BuildProgressionGrantedMap(LocalProfileData profile)
+    {
+        var map = new Dictionary<(string Id, int Premium), int>();
+        void Add(string id, int premium, int copies)
+        {
+            if (string.IsNullOrEmpty(id) || copies <= 0 || premium < 1 || premium > 3) return;
+            var key = (id, premium);
+            map[key] = map.TryGetValue(key, out int existing) ? existing + copies : copies;
+        }
+        foreach (var grant in profile.ClassRewardGrants) Add(grant.CardId, grant.Premium, grant.Copies);
+        foreach (var grant in profile.MasteryGrants) Add(grant.CardId, grant.Premium, grant.Copies);
+        foreach (var grant in profile.PortraitGrants) if (grant.Kind == "golden") Add(grant.CardId, 1, 1);
+        return map;
+    }
+    internal Dictionary<(string Id, int Premium), int> FillMassPremium(CraftLedgerView view) => FillMassPremium(data, view);
+    internal static Dictionary<(string Id, int Premium), int> FillMassPremium(LocalProfileData profile, CraftLedgerView view)
+    {
+        var locked = BuildProgressionGrantedMap(profile);
+        var eligible = profile.PremiumCollection
+            .Where(card => card.Premium >= 1 && card.Premium <= 3 && card.Count > 0
+                && LocalClassRewards.IsAvailable(card.Id) && !LocalDecks.HiddenClassicCard(card.Id))
+            .ToArray();
+        var counts = new Dictionary<(string Id, int Premium), int>(eligible.Length);
+        var sellable = new Dictionary<(string Id, int Premium), int>(eligible.Length);
+        var acquired = new Dictionary<(string Id, int Premium), int>(eligible.Length);
+        foreach (var card in eligible)
+        {
+            var key = (card.Id, card.Premium);
+            counts[key] = card.Count;
+            int granted = locked.TryGetValue(key, out int g) ? g : 0;
+            sellable[key] = Math.Max(0, card.Count - granted);
+            acquired[key] = card.Acquired;
+        }
+        view.PremiumCounts = counts;
+        view.DisenchantablePremiumCounts = sellable;
+        view.PremiumAcquired = acquired;
+        return locked;
+    }
     internal int StoredOwnedCount(string id, int premium) => (premium == 0 ? data.Collection : data.PremiumCollection)
         .SingleOrDefault(row => row.Id == id && row.Premium == premium)?.Count ?? 0;
     public int ProgressionGrantedCount(string id, int premium) => ProgressionGrantedCount(data, id, premium);
@@ -2864,8 +2904,8 @@ public sealed partial class LocalProfile : IDisposable
             }
             try
             {
-                if (existedBefore) { CommitFaultHook?.Invoke("replace"); File.Replace(temporary, path, null); }
-                else File.Move(temporary, path);
+                if (existedBefore) CommitFaultHook?.Invoke("replace");
+                SaveFile.Publish(temporary, path);
             }
             catch
             {
@@ -4643,8 +4683,8 @@ internal static class LocalProfileBackups
                     replacing = true;
                     try
                     {
-                        if (exists) { FaultHook?.Invoke("replace"); File.Replace(temporary, profilePath, null); }
-                        else File.Move(temporary, profilePath);
+                        if (exists) FaultHook?.Invoke("replace");
+                        SaveFile.Publish(temporary, profilePath);
                     }
                     catch
                     {
@@ -4730,8 +4770,7 @@ internal static class LocalProfileBackups
             Report(outcome);
             RejectLink(result);
             WriteVerified(temporary, Utf8.GetBytes(outcome + "\n"), false);
-            if (File.Exists(result)) File.Replace(temporary, result, null);
-            else File.Move(temporary, result);
+            SaveFile.Publish(temporary, result);
         }
         catch (Exception error) { LastError = error; Report("Restore request result failed: " + error.Message); }
         finally { if (temporary != null && File.Exists(temporary)) DeleteBestEffort(temporary); }

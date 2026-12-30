@@ -100,11 +100,22 @@ internal static partial class NativeUIProbe
         return profile.GetDraft(draft.Id).Name;
     }
 
+    // The player finished with the deck: Done, a rename, or leaving the collection.
+    private static bool IsPlayerDeckSave(CollectionDeck.ChangeSource source) => source == CollectionDeck.ChangeSource.SaveCurrentDeck
+        || source == CollectionDeck.ChangeSource.PocoSetDeckName || source == CollectionDeck.ChangeSource.OnScenePreUnload;
+
+    // Whether a personal deck needs no write. `sameCards` compares card ids with the save, so a swap of card versions
+    // (Signature for Golden) shows only here. It is read against the projected baseline, never the save: a version that is
+    // no longer owned shows as a Normal ghost in both, which is not the player's edit.
+    internal static bool IsUnchangedDraft(bool sameCards, CollectionDeck.ChangeSource source, CollectionDeck edited, CollectionDeck prior) =>
+        sameCards && (!IsPlayerDeckSave(source) || SameCardVersions(edited, prior));
+
+    private static bool SameCardVersions(CollectionDeck first, CollectionDeck second) =>
+        SameDeckEntries(DeckEntries(first), DeckEntries(second)) && SameSideboardEntries(ReadSideboards(first), ReadSideboards(second));
+
     internal static bool IsNameOnlyDraftSave(CollectionDeck edited, CollectionDeck prior) =>
         prior != null && edited.Name != prior.Name && SupportedNativeEnvelope(edited)
-        && SameNativeEnvelope(edited, prior, compareName: false)
-        && SameDeckEntries(DeckEntries(edited), DeckEntries(prior))
-        && SameSideboardEntries(ReadSideboards(edited), ReadSideboards(prior));
+        && SameNativeEnvelope(edited, prior, compareName: false) && SameCardVersions(edited, prior);
 
     private static bool SameNativeEnvelope(CollectionDeck first, CollectionDeck second, bool compareName = true) =>
         first.ID == second.ID && first.Type == second.Type && (!compareName || first.Name == second.Name)
@@ -482,8 +493,10 @@ internal static partial class NativeUIProbe
 
     internal static LocalSideboard[] ReadSideboards(CollectionDeck deck)
     {
-        var rows = new System.Collections.Generic.List<LocalSideboard>();
-        foreach (var row in deck.GetAllSideboards().OrderBy(row => row.Key, StringComparer.Ordinal))
+        var all = deck.GetAllSideboards();
+        if (all == null || all.Count == 0) return Array.Empty<LocalSideboard>();
+        var rows = new System.Collections.Generic.List<LocalSideboard>(all.Count);
+        foreach (var row in all.OrderBy(row => row.Key, StringComparer.Ordinal))
             rows.Add(new LocalSideboard { Source = row.Key, CardEntries = DeckEntries(row.Value) });
         return rows.ToArray();
     }
@@ -520,8 +533,12 @@ internal static partial class NativeUIProbe
 
     // Ids only: native may swap an unowned version for a Normal ghost on either side of a comparison.
     internal static bool SameSideboards(CollectionDeck first, CollectionDeck second) => SideboardSignature(ReadSideboards(first)) == SideboardSignature(ReadSideboards(second));
-    internal static string SideboardSignature(System.Collections.Generic.IEnumerable<LocalSideboard> rows) => string.Join(";", rows
-        .OrderBy(row => row.Source, StringComparer.Ordinal).Select(row => row.Source + ":" + string.Join(",", row.Cards.OrderBy(id => id, StringComparer.Ordinal))));
+    internal static string SideboardSignature(System.Collections.Generic.IEnumerable<LocalSideboard> rows)
+    {
+        if (rows == null || (rows is System.Collections.Generic.ICollection<LocalSideboard> collection && collection.Count == 0)) return "";
+        return string.Join(";", rows
+            .OrderBy(row => row.Source, StringComparer.Ordinal).Select(row => row.Source + ":" + string.Join(",", row.Cards.OrderBy(id => id, StringComparer.Ordinal))));
+    }
 
     private static void CopyHeader(NetCache.DeckHeader source, NetCache.DeckHeader target)
     {

@@ -937,6 +937,7 @@ namespace SabberStoneCore.Model
 			ApplyStartingMana(Player1, _gameConfig.Player1StartingMana);
 			ApplyExtraOpeningDraws(_gameConfig.Player1ExtraOpeningDraws);
 			ApplyStartingMana(Player2, _gameConfig.Player2StartingMana);
+			if (_gameConfig.RunSetupEntityIdFloor > _idIndex) _idIndex = _gameConfig.RunSetupEntityIdFloor;
 			StartOfGameRules.AddLoadout(Player1, _gameConfig.Player1Loadout, passiveSlots, slottedCards);
             if (slotIds != null || passiveSlots != null)
                 RunDeckRules.InitializeSlots(Player1, slottedCards, _gameConfig.Player1RunLastSlot);

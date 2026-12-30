@@ -316,7 +316,9 @@ static partial class Program
         engine.Stage(ZipOf(f,"2.0.0"),release);
         try { engine.Apply(release,false); }
         catch(SimulatedCrash) { }
-        Check(File.Exists(staleTemp) && new FileInfo(staleTemp).IsReadOnly,"the interrupted cross-volume copy left a read-only swap temp (Unix maps the attribute to a write bit)");
+        Check(File.Exists(staleTemp) && !new FileInfo(staleTemp).IsReadOnly,"stream-copy CopyFresh creates a writable swap temp without carrying the read-only attribute");
+        // Simulate a read-only leftover temp (e.g. from an older launcher or external tool); rollback must still clear and delete it.
+        File.SetAttributes(staleTemp,FileAttributes.ReadOnly);
         // The rollback's first act on that move is deleting the reverse temp by name; a read-only one must not stop it.
         f.Engine().Resume();
         Check(f.Code==oldCode && TreeHash(f.Saves)==savesBefore && !f.Engine().JournalActive,"the rollback finishes over the read-only temp and restores the old tree");

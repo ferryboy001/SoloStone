@@ -461,20 +461,27 @@ namespace SabberStoneCore.Kettle
             start.BlockType == BlockType.POWER && IsHandSpawnPower(
                 string.IsNullOrEmpty(start.EffectCardId) ? sourceCardId : start.EffectCardId, start.EffectIndex ?? -1, start.Index);
 
+        // A card's own SpawnToHand effect looks for new cards that are in HAND on their FULL_ENTITY, before the rows that
+        // move them there. Retail creates every such card in HAND; only one staged earlier (a Discover pick) starts in SETASIDE.
         internal bool PrepareHandSpawn(IPlayable spawned)
         {
             var start = CurrentBlock;
-            if (start == null || !InHandSpawnPower(start, start.SourceCardId)) return false;
+            if (start == null) return false;
             for (int i = Last.Count - 1; i >= 0; i--)
             {
                 if (Last[i] is PowerHistoryBlockStart or PowerHistoryBlockEnd or PowerHistorySubSpellStart or PowerHistorySubSpellEnd)
                     break;
+                // The client writes a card's text once, when it first shows the card in hand. An entity that text names and
+                // that is linked only after the FULL has to arrive first.
+                if (Last[i] is PowerHistoryTagChange link && link.EntityId == spawned.Id && link.Value != 0
+                    && Actions.PayloadRules.ReferencesEntity(spawned.Card, link.Tag)) return false;
                 if (!(Last[i] is PowerHistoryFullEntity full) || full.Entity.Id != spawned.Id) continue;
                 // The client looks up the FULL's zone before consuming the ensuing HAND move.
                 if (full.Entity.Tags[GameTag.ZONE] is not ((int)Zone.INVALID or (int)Zone.HAND)) return false;
                 full.Entity.Tags[GameTag.ZONE] = (int)Zone.HAND;
-                // Retail Zola's origin lookup reads CREATOR on the copy, which points back to Zola.
-                if (start.SourceCardId is "LOOT_516" or "CORE_LOOT_516")
+                // The card flies from its CREATOR. Zola's copy carries the original's, so it is pointed back to Zola.
+                if (start.SourceCardId is "LOOT_516" or "CORE_LOOT_516"
+                    || !full.Entity.Tags.TryGetValue(GameTag.CREATOR, out int creator) || creator == 0)
                     full.Entity.Tags[GameTag.CREATOR] = start.Source;
                 return true;
             }
@@ -707,7 +714,7 @@ namespace SabberStoneCore.Kettle
         private static readonly HashSet<string> deckSpawnPlaySpells = new HashSet<string> {
             "AT_035", "BOT_087", "BOT_288", "BOT_511", "BRM_007", "CFM_602b", "CFM_660", "DAL_010", "DAL_060", "DAL_565",
             "DAL_582", "GIL_815", "GVG_056", "ICC_091", "ICC_215", "JAIL_882", "LOE_002", "LOE_019t", "LOE_079", "LOE_110",
-            "LOE_111", "LOOT_026", "LOOT_106", "LOOT_526", "OG_255", "UNG_851"
+            "LOE_111", "LOOT_026", "LOOT_106", "LOOT_526", "OG_255", "TLC_602t", "UNG_851"
         };
 
         public static bool IsDeckSpawnPlaySpell(string cardId) => cardId != null && deckSpawnPlaySpells.Contains(cardId);
@@ -1133,7 +1140,11 @@ namespace SabberStoneCore.Kettle
                 }
                 if (!applicable) return;
                 var start = new PowerHistorySubSpellStart { Source = _source, SpellPrefabGuid = _recipe.Prefab, RequirePublicOrigin = _requirePublicOrigin };
-                if (_recipe.Targets == VisualTargets.Resolved) start.Targets.Add(_target);
+                // The client finds a new card by its FULL_ENTITY inside the scope. One created earlier (a Discover pick) has none there,
+                // so retail names it as the target.
+                if (_recipe.Targets == VisualTargets.Resolved || _phase == VisualPhase.Create && _target != 0
+                    && !_history.Full.Skip(_full).Any(e => e is PowerHistoryFullEntity full && full.Entity.Id == _target))
+                    start.Targets.Add(_target);
                 // Retail wire (END_010b, data/rules-evidence/choose-one): META_DATA TARGET precedes SUB_SPELL_START, so a
                 // hit's lazily published TARGET stays first in its block and the scope opens after it.
                 int at = _full, atLast = _last;

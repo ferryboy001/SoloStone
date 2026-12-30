@@ -62,8 +62,12 @@ public sealed class OfflineProbe : BaseUnityPlugin
 
     private void Awake()
     {
-        StartupTiming.Begin(message => Logger.LogInfo(message), Time.realtimeSinceStartup);
-        try { InitializeProbe(); StartupTiming.End(); }
+        try
+        {
+            StartupTiming.Begin(message => Logger.LogInfo(message), Time.realtimeSinceStartup);
+            InitializeProbe();
+            StartupTiming.End();
+        }
         catch (Exception error) { Fatal(error); }
     }
 

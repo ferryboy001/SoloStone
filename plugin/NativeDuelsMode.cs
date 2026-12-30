@@ -1974,9 +1974,6 @@ internal static class NativeDuelsMode
         }
     }
 
-    private static readonly System.Reflection.MethodInfo DuelsTrayCardId =
-        AccessTools.Method(typeof(CardWithPremiumStatus), "get_cardId", System.Type.EmptyTypes);
-
     private static void ApplyDuelsDeckPremiums(List<CardWithPremiumStatus> deckCardList)
     {
         if (!IsDuelsAdventureActive || deckCardList == null || deckCardList.Count == 0) return;
@@ -1993,7 +1990,7 @@ internal static class NativeDuelsMode
         }
         foreach (var item in deckCardList)
         {
-            if (item != null && byDbf.TryGetValue(Convert.ToInt64(DuelsTrayCardId.Invoke(item, null)), out var queue) && queue.Count > 0)
+            if (item != null && byDbf.TryGetValue(NativeClientApi.CardWithPremiumId(item), out var queue) && queue.Count > 0)
                 item.premium = queue.Dequeue();
         }
     }
@@ -2053,18 +2050,13 @@ internal static class NativeDuelsMode
         {
             var setUp = AccessTools.Method(typeof(AdventureDungeonCrawlDisplay), "SetUpDeckList");
             if (setUp == null) return;
-            var cardIds = new List<long>();
-            var premiums = new List<TAG_PREMIUM>();
+            var converted = new List<CardWithPremiumStatus>();
             foreach (RunDeckSlot slot in run.VisibleSlots)
             {
                 int dbf = FindCard(slot.CardId)?.AssetId ?? 0;
-                if (dbf <= 0) continue;
-                cardIds.Add(dbf);
-                premiums.Add((TAG_PREMIUM)Math.Max(0, Math.Min(3, slot.Premium)));
+                if (dbf > 0)
+                    converted.Add(NativeClientApi.CardWithPremium(dbf, (TAG_PREMIUM)Math.Max(0, Math.Min(3, slot.Premium))));
             }
-            var converted = CardWithPremiumStatus.ConvertList(cardIds);
-            for (int i = 0; i < converted.Count; i++)
-                converted[i].premium = premiums[i];
             setUp.Invoke(display, new object[] { converted, true, true, null, null, null, null });
         }
         catch (Exception error)
@@ -2132,10 +2124,12 @@ internal static class NativeDuelsMode
                 draftHeroPower = arch.HeroPower;
                 draftSignature = arch.SignatureTreasure;
                 var legalSets = new HashSet<int>(definition.LegalSets);
+                var denylist = new HashSet<string>(definition.Denylist ?? new string[0], StringComparer.Ordinal);
                 var legalCards = EngineCards.All
                     .Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
                         && (c.Class == CardClass.MAGE || c.Class == CardClass.NEUTRAL)
-                        && legalSets.Contains((int)c.Set))
+                        && legalSets.Contains((int)c.Set)
+                        && !denylist.Contains(c.Id))
                     .Select(c => c.Id).ToList();
                 NativeDuelsDeck.Open(draftHero, draftClass, draftHeroPower, draftSignature, definition.StartingDeckSize, legalCards, definition.LegalSets,
                     (cards, premiums) => { StartRunWithDeck(draftClass, draftHeroPower, draftSignature, cards, cardPremiums: premiums); return true; },
@@ -2169,13 +2163,15 @@ internal static class NativeDuelsMode
             LocalProfile.DuelsEngineResolver = id => id == definition?.Id ? engine : null;
             opponentCatalog = DuelsOpponentCatalog.Parse(oppJson);
             var legalSets = new HashSet<int>(definition.LegalSets);
+            var denylist = new HashSet<string>(definition.Denylist ?? new string[0], StringComparer.Ordinal);
             Func<string, IEnumerable<string>> seasonClassCards = cls =>
             {
                 CardClass hc = (CardClass)Enum.Parse(typeof(CardClass), cls);
                 return EngineCards.All
                     .Where(c => c.Collectible && c.Implemented && c.Type != CardType.HERO
                         && c.Class != CardClass.NEUTRAL && LocalDecks.IsAllowedInDeck(c, hc)
-                        && legalSets.Contains((int)c.Set))
+                        && legalSets.Contains((int)c.Set)
+                        && !denylist.Contains(c.Id))
                     .Select(c => c.Id);
             };
             RunAdmission admission = RunAdmission.Evaluate(definition, Playable, Labelled, seasonClassCards);

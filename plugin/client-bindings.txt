@@ -25,6 +25,7 @@ C	Assembly-CSharp	CardBackRewardData	.ctor	System.Void(System.Int32)
 C	Assembly-CSharp	CardHeroDbfRecord	.ctor	System.Void()
 C	Assembly-CSharp	CardListPopup+Info	.ctor	System.Void()
 C	Assembly-CSharp	CardRewardData	.ctor	System.Void(System.String,TAG_PREMIUM,System.Int32,System.Boolean) | C	Assembly-CSharp	CardRewardData	.ctor	System.Void(System.String,TAG_PREMIUM,System.Int32,System.Boolean,System.Int32)
+C	Assembly-CSharp	CardWithPremiumStatus	.ctor	System.Void(System.Int64,TAG_PREMIUM) | C	Assembly-CSharp	CardWithPremiumStatus	.ctor	System.Void(System.Int64,TAG_PREMIUM,System.Int32)
 C	Assembly-CSharp	CollectionDeck	.ctor	System.Void()
 C	Assembly-CSharp	CollectionManager+TemplateDeck	.ctor	System.Void()
 C	Assembly-CSharp	DbfLocValue	.ctor	System.Void()
@@ -34,6 +35,7 @@ C	Assembly-CSharp	DeckRule	.ctor	System.Void()
 C	Assembly-CSharp	DeckRuleViolation	.ctor	System.Void(DeckRule,System.String)
 C	Assembly-CSharp	DialogBase+HideCallback	.ctor	System.Void(System.Object,System.IntPtr)
 C	Assembly-CSharp	DialogManager+DialogProcessCallback	.ctor	System.Void(System.Object,System.IntPtr)
+C	Assembly-CSharp	EmoteEntry	.ctor	System.Void(EmoteType,System.String,System.String,System.String,Card)
 C	Assembly-CSharp	GameSaveDataManager+OnSaveDataResponseDelegate	.ctor	System.Void(System.Object,System.IntPtr)
 C	Assembly-CSharp	GameSaveDataManager+SubkeySaveRequest	.ctor	System.Void(GameSaveKeyId,GameSaveKeySubkeyId,System.Int64[])
 C	Assembly-CSharp	GoldRewardData	.ctor	System.Void(System.Int64)
@@ -223,6 +225,7 @@ F	Assembly-CSharp	AbsDeckPickerTrayDisplay	m_heroPowerContainer	*
 F	Assembly-CSharp	AbsDeckPickerTrayDisplay	m_hierarchyDetails	UnityEngine.GameObject
 F	Assembly-CSharp	AbsDeckPickerTrayDisplay	m_playButton	*
 F	Assembly-CSharp	Actor	m_manaObject	UnityEngine.GameObject
+F	Assembly-CSharp	ActorAttackSpell	m_waitingToAct	*
 F	Assembly-CSharp	AdjustBuyingAmount	m_decrementClickable	*
 F	Assembly-CSharp	AdjustBuyingAmount	m_incrementClickable	*
 F	Assembly-CSharp	AdventureBonusChallengeDisplay	m_playButton	PlayButton
@@ -296,6 +299,7 @@ F	Assembly-CSharp	ArenaLandingPageManager	m_modeToggleButtonWidget	*
 F	Assembly-CSharp	ArenaLandingPageManager	m_tavernTicketDisplay	*
 F	Assembly-CSharp	ArenaModeToggleButton	m_undergroundUnlocked	System.Boolean
 F	Assembly-CSharp	AttackSpellController	m_attackType	*
+F	Assembly-CSharp	AttackSpellController	m_birthFallbackCoroutine	*
 F	Assembly-CSharp	AttackSpellController	m_sourceAttackSpell	*
 F	Assembly-CSharp	BaseHeroSkinInfoManager	m_currentCardId	*
 F	Assembly-CSharp	BaseHeroSkinInfoManager	m_currentEntityDef	*
@@ -371,12 +375,14 @@ F	Assembly-CSharp	BuyProductEventArgs	PmtProductId	System.Int64
 F	Assembly-CSharp	BuyProductEventArgs	Quantity	System.Int32
 F	Assembly-CSharp	Card	m_beingDrawnByOpponent	*
 F	Assembly-CSharp	Card	m_customDeathSpellOverride	*
+F	Assembly-CSharp	Card	m_emotes	*
 F	Assembly-CSharp	Card	m_keywordDeathDelaySec	*
 F	Assembly-CSharp	Card	m_suppressKeywordDeaths	*
 F	Assembly-CSharp	CardBackInfoManager	m_currentCardBackIdx	*
 F	Assembly-CSharp	CardBackInfoManager	m_description	*
 F	Assembly-CSharp	CardBackInfoManager	m_isStoreTransactionActive	*
 F	Assembly-CSharp	CardDef	m_CollectionHeroDefPath	System.String
+F	Assembly-CSharp	CardDef	m_EmoteDefs	System.Collections.Generic.List`1<EmoteEntryDef>
 F	Assembly-CSharp	CardDef	m_PortraitTexturePath	System.String
 F	Assembly-CSharp	CardDef	m_SubSpellEffectDefs	System.Collections.Generic.List`1<CardEffectDef>
 F	Assembly-CSharp	CardEffect	m_owner	*
@@ -487,7 +493,6 @@ F	Assembly-CSharp	DeckPickerTrayDisplay	m_formatConfig	System.Collections.Generi
 F	Assembly-CSharp	DeckPickerTrayDisplay	m_formatTypePickerWidget	*
 F	Assembly-CSharp	DeckPickerTrayDisplay	m_inHeroPicker	System.Boolean
 F	Assembly-CSharp	DeckPickerTrayDisplay	m_leftArrow	*
-F	Assembly-CSharp	DeckPickerTrayDisplay	m_playButton	*
 F	Assembly-CSharp	DeckPickerTrayDisplay	m_rankedPlayDisplay	*
 F	Assembly-CSharp	DeckPickerTrayDisplay	m_replayableTutorial	*
 F	Assembly-CSharp	DeckPickerTrayDisplay	m_rightArrow	*
@@ -528,6 +533,7 @@ F	Assembly-CSharp	DialogManager	m_currentDialog	*
 F	Assembly-CSharp	DialogManager	m_dialogRequests	*
 F	Assembly-CSharp	DialogManager+DialogRequest	m_info	*
 F	Assembly-CSharp	DialogManager+DialogRequest	m_info	System.Object
+F	Assembly-CSharp	DisenchantBar	m_premiumType	TAG_PREMIUM
 F	Assembly-CSharp	DraftDisplay	m_arenaLandingPageManagerWidget	*
 F	Assembly-CSharp	DraftDisplay	m_confirmButton	*
 F	Assembly-CSharp	DraftDisplay	m_currentMode	*
@@ -546,6 +552,10 @@ F	Assembly-CSharp	DropdownControl	m_button	UIBButton
 F	Assembly-CSharp	DungeonCrawlBossKillCounter	m_runNotCompleteBossWinsHeader	*
 F	Assembly-CSharp	EditableDeckTray	m_backArrow	UnityEngine.GameObject
 F	Assembly-CSharp	EditableDeckTray	m_doneButton	UIBButton
+F	Assembly-CSharp	EmoteEntryDef	m_emoteGameStringKey	System.String
+F	Assembly-CSharp	EmoteEntryDef	m_emoteSoundSpellPath	System.String
+F	Assembly-CSharp	EmoteEntryDef	m_emoteSpellPath	System.String
+F	Assembly-CSharp	EmoteEntryDef	m_emoteType	EmoteType
 F	Assembly-CSharp	EmoteHandler	m_DefaultEmotes	System.Collections.Generic.List`1<EmoteOption>
 F	Assembly-CSharp	EmoteHandler	m_SorryEmoteOverride	*
 F	Assembly-CSharp	EmoteHandler	m_availableEmotes	*
@@ -1175,6 +1185,8 @@ M	Assembly-CSharp	AttackSpellController	OnProcessTaskList	()
 M	Assembly-CSharp	AttackSpellController	OnProcessTaskList	*
 M	Assembly-CSharp	AttackSpellController	OnSourceAttackStateStarted	*
 M	Assembly-CSharp	AttackSpellController	OnStaticHeroSourceAttackStateFinished	*
+M	Assembly-CSharp	AttackSpellController	StartBirthFallback	()
+M	Assembly-CSharp	AttackSpellController	WaitToForceBirthToIdle	()
 M	Assembly-CSharp	BannerManager	Get	BannerManager()
 M	Assembly-CSharp	BannerManager	get_IsShowing	System.Boolean()
 M	Assembly-CSharp	BaseHeroSkinInfoManager	EnterPreview	(CollectionCardVisual)
@@ -1313,6 +1325,8 @@ M	Assembly-CSharp	Card	GetPlaySpell	Spell(System.Int32,System.Boolean)
 M	Assembly-CSharp	Card	GetZone	Zone()
 M	Assembly-CSharp	Card	GetZonePosition	System.Int32()
 M	Assembly-CSharp	Card	HideTooltip	System.Void()
+M	Assembly-CSharp	Card	InitEmoteList	()
+M	Assembly-CSharp	Card	InitEmoteList	*
 M	Assembly-CSharp	Card	IsActorLoading	System.Boolean()
 M	Assembly-CSharp	Card	IsActorReady	System.Boolean()
 M	Assembly-CSharp	Card	IsInputEnabled	System.Boolean()
@@ -1381,7 +1395,6 @@ M	Assembly-CSharp	CardTextBuilder	GetRawCardTextInHand	(System.String)
 M	Assembly-CSharp	CardTextBuilder	GetRawCardTextInHand	*
 M	Assembly-CSharp	CardTextBuilder	GetRawCardTextInHand	System.String(System.String)
 M	Assembly-CSharp	CardWithPremiumStatus	ConvertList	System.Collections.Generic.List`1<CardWithPremiumStatus>(System.Collections.Generic.List`1<System.Int64>)
-M	Assembly-CSharp	CardWithPremiumStatus	get_cardId	()
 M	Assembly-CSharp	CardWithPremiumStatus	get_cardId	System.Int64() | M	Assembly-CSharp	CardWithPremiumStatus	get_cardId	System.Int32()
 M	Assembly-CSharp	CardWithPremiumStatus	set_premium	System.Void(TAG_PREMIUM)
 M	Assembly-CSharp	CatalogNetworkPage	AddSection	System.Void(Network+ShopSection)
@@ -1685,6 +1698,7 @@ M	Assembly-CSharp	DeckOptionsMenu	Show	*
 M	Assembly-CSharp	DeckOptionsMenu	ShowConvertButton	()
 M	Assembly-CSharp	DeckOptionsMenu	ShowConvertButton	*
 M	Assembly-CSharp	DeckPickerTrayDisplay	Awake	*
+M	Assembly-CSharp	DeckPickerTrayDisplay	Deselect	()
 M	Assembly-CSharp	DeckPickerTrayDisplay	GetFormatPickerEvent	()
 M	Assembly-CSharp	DeckPickerTrayDisplay	GetLastChosenDeckId	*
 M	Assembly-CSharp	DeckPickerTrayDisplay	GetSelectedCollectionDeck	CollectionDeck()
@@ -1882,6 +1896,7 @@ M	Assembly-CSharp	DungeonCrawlBossKillCounter	SetBossWins	(System.Int64)
 M	Assembly-CSharp	DungeonCrawlBossKillCounter	SetRunWins	(System.Int64)
 M	Assembly-CSharp	DungeonCrawlBossKillCounter	UpdateLayout	()
 M	Assembly-CSharp	EditableDeckTray	UpdateDoneButtonText	System.Void()
+M	Assembly-CSharp	EmoteEntry	GetEmoteType	EmoteType()
 M	Assembly-CSharp	EmoteHandler	AreEmotesActive	System.Boolean()
 M	Assembly-CSharp	EmoteHandler	DetermineAvailableEmotes	*
 M	Assembly-CSharp	EmoteHandler	Get	EmoteHandler()
@@ -2601,6 +2616,7 @@ M	Assembly-CSharp	LuckyDrawButtonController	Show	*
 M	Assembly-CSharp	ManaCrystalMgr	Start	()
 M	Assembly-CSharp	ManaCrystalMgr	UpdateLayout	()
 M	Assembly-CSharp	MassDisenchant	BlockUI	*
+M	Assembly-CSharp	MassDisenchant	FindDisenchantBar	*
 M	Assembly-CSharp	MassDisenchant	Get	MassDisenchant()
 M	Assembly-CSharp	MassDisenchant	UpdateContents	*
 M	Assembly-CSharp	MatchingPopupDisplay	Hide	*
@@ -4193,6 +4209,7 @@ T	Assembly-CSharp	AchieveManager
 T	Assembly-CSharp	AchievementCategoryDbfRecord		
 T	Assembly-CSharp	AchievementSubcategoryDbfRecord		
 T	Assembly-CSharp	Actor		
+T	Assembly-CSharp	ActorAttackSpell		
 T	Assembly-CSharp	ActorNames		
 T	Assembly-CSharp	AdjustBuyingAmount		
 T	Assembly-CSharp	AdventureBonusChallengeDisplay		
@@ -4407,6 +4424,7 @@ T	Assembly-CSharp	DialogBase+HideCallback
 T	Assembly-CSharp	DialogManager		
 T	Assembly-CSharp	DialogManager+DialogProcessCallback		
 T	Assembly-CSharp	DialogManager+DialogRequest		
+T	Assembly-CSharp	DisenchantBar		
 T	Assembly-CSharp	DisenchantButton		
 T	Assembly-CSharp	DraftDisplay		
 T	Assembly-CSharp	DraftManager		
@@ -4417,6 +4435,7 @@ T	Assembly-CSharp	DungeonCrawlBossKillCounter
 T	Assembly-CSharp	DungeonCrawlSubDef_VOLines		
 T	Assembly-CSharp	EditableDeckTray		
 T	Assembly-CSharp	EmoteEntry		
+T	Assembly-CSharp	EmoteEntryDef		
 T	Assembly-CSharp	EmoteHandler		
 T	Assembly-CSharp	EmoteOption		
 T	Assembly-CSharp	EmoteType		

@@ -26,8 +26,9 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
         }
 
         private static bool HeroAttackedThisTurn(IPlayable p) => p.Controller.Hero.NumAttacksThisTurn > 0;
-        private static bool HooktuskReady(IPlayable p) => p.Game.HistoryFacts.Query.Summons()
-            .Count(f => f.ControllerId == p.Controller.Id && f.EntityId != p.Id && f.Races.Contains(Race.PIRATE)) >= 7;
+        private static int HooktuskProgress(IPlayable p) => Math.Min(7, p.Game.HistoryFacts.Query.Summons()
+            .Count(f => f.ControllerId == p.Controller.Id && f.EntityId != p.Id && f.Races.Contains(Race.PIRATE)));
+        private static bool HooktuskReady(IPlayable p) => HooktuskProgress(p) >= 7;
         private static bool HasWeaponEquipped(IPlayable p) => p.Controller.Hero.Weapon != null;
 
         private static void DemonHunter(Action<int, string, Action<Card>> r)
@@ -123,6 +124,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             {
                 card.ConsumesHistory = true;
                 card.PoweredUpWhen(Cast3SpellsWhileHolding);
+                card.HistoryDisplay(GameTag.TAG_SCRIPT_DATA_NUM_1, SpellsWhileHolding3Progress);
                 Power(card, new CustomTask((g, c, s, t, k) =>
                 {
                     if (!Cast3SpellsWhileHolding((IPlayable)s) || !(s is Minion me)) return;
@@ -202,6 +204,7 @@ namespace SabberStoneCore.CardSets.Client.Sets.Wild
             {
                 card.ConsumesHistory = true;
                 card.PoweredUpWhen(HooktuskReady);
+                card.HistoryDisplay(GameTag.TAG_SCRIPT_DATA_NUM_1, HooktuskProgress);
                 Power(card, new DecisionBattlecryTask("client/TSC_934/v1",
                     new DiscoverThenContinueTask((g, c, s, k) =>
                         HooktuskReady((IPlayable)s)

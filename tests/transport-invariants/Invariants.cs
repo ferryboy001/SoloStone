@@ -260,7 +260,9 @@ internal static class Invariants
                     expected[GameTag.ARMOR] = character is Hero heroCard && heroCard != heroCard.Controller?.Hero
                         ? heroCard.Card[GameTag.ARMOR] : character.Armor;
                     expected[GameTag.TAUNT] = character.HasTaunt ? 1 : 0;
-                    expected[GameTag.DIVINE_SHIELD] = character.HasDivineShield ? 1 : 0;
+                    expected[GameTag.DIVINE_SHIELD] = character.HasDivineShield
+                        ? (character.Zone?.Type == Zone.PLAY && SabberStoneCore.Actions.DeathContextRules.HasShieldAura(character) ? 3 : 1)
+                        : 0;
                     expected[GameTag.STEALTH] = character.HasStealth ? 1 : 0;
                     expected[GameTag.FROZEN] = character.IsFrozen ? 1 : 0;
                     expected[GameTag.WINDFURY] = character.HasWindfury ? 1 : 0;

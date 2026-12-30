@@ -151,16 +151,32 @@ internal static class NativeClientApi
         ResolveVariant(typeof(RewardUtils), "InitializeRewardItemDataModel", Flag, 3,
         typeof(RewardItemDataModel), typeof(TAG_RARITY), Premium, Text.MakeByRefType()));
     private static readonly Lazy<ConstructorInfo> cardReward = new Lazy<ConstructorInfo>(() =>
-        FindCardRewardConstructor(new[] { Text, Premium, Number, Flag, Number }) ??
-        FindCardRewardConstructor(new[] { Text, Premium, Number, Flag }) ??
+        FindConstructor(typeof(CardRewardData), new[] { Text, Premium, Number, Flag, Number }) ??
+        FindConstructor(typeof(CardRewardData), new[] { Text, Premium, Number, Flag }) ??
         throw new MissingMethodException(typeof(CardRewardData).FullName, ".ctor"));
 
-    private static ConstructorInfo FindCardRewardConstructor(Type[] parameters)
+    private static readonly Lazy<ConstructorInfo> cardWithPremiumStatus = new Lazy<ConstructorInfo>(() =>
+        FindConstructor(typeof(CardWithPremiumStatus), new[] { typeof(long), Premium, Number }) ??
+        FindConstructor(typeof(CardWithPremiumStatus), new[] { typeof(long), Premium }) ??
+        throw new MissingMethodException(typeof(CardWithPremiumStatus).FullName, ".ctor"));
+
+    private static readonly Lazy<MethodInfo> cardWithPremiumId = new Lazy<MethodInfo>(() =>
+        Find(typeof(CardWithPremiumStatus), "get_cardId", typeof(long), Type.EmptyTypes) ??
+        Require(typeof(CardWithPremiumStatus), "get_cardId", Number, Type.EmptyTypes));
+
+    private static ConstructorInfo FindConstructor(Type type, Type[] parameters)
     {
-        var ctor = typeof(CardRewardData).GetConstructor(Declared, null, parameters, null);
+        var ctor = type.GetConstructor(Declared, null, parameters, null);
         return ctor != null && ctor.GetMethodBody() != null
             && ctor.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(parameters) ? ctor : null;
     }
+
+    internal static CardWithPremiumStatus CardWithPremium(long dbfId, TAG_PREMIUM premium) =>
+        (CardWithPremiumStatus)cardWithPremiumStatus.Value.Invoke(cardWithPremiumStatus.Value.GetParameters().Length == 3
+            ? new object[] { dbfId, premium, 0 } : new object[] { dbfId, premium });
+
+    internal static long CardWithPremiumId(CardWithPremiumStatus item) =>
+        Convert.ToInt64(cardWithPremiumId.Value.Invoke(item, null));
 
     // The standard GOLD initializer refuses while virtual currency is off outside the shop.
     internal static RewardItemDataModel CurrencyReward(RewardItemType type, int quantity) =>
