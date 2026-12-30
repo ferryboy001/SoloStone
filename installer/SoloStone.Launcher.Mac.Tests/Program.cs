@@ -767,6 +767,14 @@ static class Program
         Check(Saves.Scan(saves).MaxVersion == 33 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeBlackrock, saves) == null
             && File.ReadAllText(profile) == blackrock && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
             "a V32 bundle cannot replace the payload over a V33 Blackrock save");
+
+        string mercs = arenaGroups.Replace("<Version>30</Version>", "<Version>36</Version>")
+            .Replace("</LocalProfileData>", "<Mercenaries><Schema>1</Schema><Collection><LocalMercenaryProgress><Id>1</Id><Owned>true</Owned><Experience>19</Experience><Coins>37</Coins></LocalMercenaryProgress></Collection></Mercenaries></LocalProfileData>");
+        File.WriteAllText(profile, mercs);
+        string beforeMercs = BundleDir(Path.Combine(temp, "bundle-v35"), "1.4.0", "payload-v35", 35);
+        Check(Saves.Scan(saves).MaxVersion == 36 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeMercs, saves) == null
+            && File.ReadAllText(profile) == mercs && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
+            "a V35 bundle cannot replace the payload over a V36 Mercenaries save");
     }
 
     // #9: a cancelled or space-refused upgrade never costs the existing rollback backup.
