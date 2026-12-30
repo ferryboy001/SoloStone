@@ -29,7 +29,7 @@ internal static class AchievementCatalogChecks
         var catalog = LocalAchievementCatalog.All;
         var milestones = catalog.Skip(60).Take(4).ToArray();
         var arena = catalog.Skip(90).Take(9).ToArray();
-        Check(catalog.Count == 148 && arena.Length == 9 && arena.All(row => LocalAchievementCatalog.IsArenaFeat(row.Id)
+        Check(catalog.Count == 171 && arena.Length == 9 && arena.All(row => LocalAchievementCatalog.IsArenaFeat(row.Id)
             && row.Reward.GrantKindCount == 1), "Arena feat rewards");
         var soloBrawlFeats = catalog.Skip(99).Take(7).ToArray();
         Check(soloBrawlFeats.Length == 7 && soloBrawlFeats.All(row => SoloBrawlAchievements.IsFeat(row.Id)
@@ -91,6 +91,11 @@ internal static class AchievementCatalogChecks
             && bossBrawlFeats[3].Reward.HeroSkinId == BossBrawlAchievements.DiabloHeroSkin
             && bossBrawlFeats[3].Reward.ExpansionPackType == "WILD" && bossBrawlFeats[3].Reward.ExpansionPacks == 2,
             "Boss Brawls catalog must append Dark Wanderer 2017, Cow King, Dark Wanderer 2023, and Lord of Terror feats");
+        var rumbleFeats = catalog.Skip(148).Take(23).ToArray();
+        Check(rumbleFeats.Length == 23 && rumbleFeats.All(row => RumbleRunAchievements.IsFeat(row.Id)
+            && row.Reward.HeroSkinId == RumbleRunAchievements.HeroSkinForFeat(row.Id)
+            && row.Reward.GrantKindCount >= 1),
+            "Rumble Run catalog must append 23 rewarded feats (18 hero skins + 5 Rastakhan pack feats)");
         Check(catalog.Select(row => row.Id).Distinct().Count() == catalog.Count
             && milestones.Select(row => row.Id).SequenceEqual(new[] { "first-signature-mastery", "first-diamond-mastery", "fifty-golden-masteries", "all-premium-deck" })
             && milestones.All(row => row.Reward.GrantKindCount == 0), "mastery milestone catalog changed");
