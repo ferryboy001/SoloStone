@@ -273,7 +273,7 @@
   "cardEditor.effects": "實際效果（同步更新下方說明）",
   "cardEditor.empty": "沒有可編輯的卡牌。",
   "cardEditor.health": "生命值",
-  "cardEditor.keys": "Tab / Shift+Tab：切換欄位　左右鍵：調整（Shift ×5）\\nR：重設欄位　Shift+R：重設卡牌　Enter：儲存並收起　F2：收起　Esc：關閉預覽",
+  "cardEditor.keys": "Tab / Shift+Tab：切換欄位　左右鍵：調整（Shift ×5）\nR：重設欄位　Shift+R：重設卡牌　Enter：儲存並收起　F2：收起　Esc：關閉預覽",
   "cardEditor.number": "數值",
   "cardEditor.original": "原值：{0}",
   "cardEditor.changed": "已修改",

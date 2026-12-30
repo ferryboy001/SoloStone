@@ -273,7 +273,7 @@
   "cardEditor.effects": "실제 효과(아래 설명에 반영)",
   "cardEditor.empty": "편집할 카드가 없습니다.",
   "cardEditor.health": "생명력",
-  "cardEditor.keys": "Tab / Shift+Tab: 항목 이동 · 좌우 방향키: 변경(Shift ×5)\\nR: 항목 초기화 · Shift+R: 카드 초기화 · Enter: 저장 후 숨기기 · F2: 숨기기 · Esc: 미리보기 닫기",
+  "cardEditor.keys": "Tab / Shift+Tab: 항목 이동 · 좌우 방향키: 변경(Shift ×5)\nR: 항목 초기화 · Shift+R: 카드 초기화 · Enter: 저장 후 숨기기 · F2: 숨기기 · Esc: 미리보기 닫기",
   "cardEditor.number": "수치",
   "cardEditor.original": "원래 값: {0}",
   "cardEditor.changed": "편집됨",

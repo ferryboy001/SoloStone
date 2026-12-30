@@ -273,7 +273,7 @@
   "cardEditor.effects": "Efecto real (actualiza la descripción inferior)",
   "cardEditor.empty": "No hay cartas que editar.",
   "cardEditor.health": "Salud",
-  "cardEditor.keys": "Tab / Mayús+Tab: campo · Izquierda/Derecha: cambiar (Mayús ×5)\\nR: restablecer campo · Mayús+R: restablecer carta · Intro: guardar y ocultar · F2: ocultar · Esc: cerrar vista previa",
+  "cardEditor.keys": "Tab / Mayús+Tab: campo · Izquierda/Derecha: cambiar (Mayús ×5)\nR: restablecer campo · Mayús+R: restablecer carta · Intro: guardar y ocultar · F2: ocultar · Esc: cerrar vista previa",
   "cardEditor.number": "número",
   "cardEditor.original": "original: {0}",
   "cardEditor.changed": "editado",

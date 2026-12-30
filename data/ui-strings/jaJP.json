@@ -273,7 +273,7 @@
   "cardEditor.effects": "実際の効果（下の説明も更新）",
   "cardEditor.empty": "編集できるカードがありません。",
   "cardEditor.health": "体力",
-  "cardEditor.keys": "Tab / Shift+Tab：項目移動　左右キー：変更（Shiftで5倍）\\nR：項目を戻す　Shift+R：カードを戻す　Enter：保存して隠す　F2：隠す　Esc：プレビューを閉じる",
+  "cardEditor.keys": "Tab / Shift+Tab：項目移動　左右キー：変更（Shiftで5倍）\nR：項目を戻す　Shift+R：カードを戻す　Enter：保存して隠す　F2：隠す　Esc：プレビューを閉じる",
   "cardEditor.number": "数値",
   "cardEditor.original": "元の値：{0}",
   "cardEditor.changed": "編集済み",

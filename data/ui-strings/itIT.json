@@ -273,7 +273,7 @@
   "cardEditor.effects": "Effetto effettivo (aggiorna la descrizione qui sotto)",
   "cardEditor.empty": "Nessuna carta da modificare.",
   "cardEditor.health": "Salute",
-  "cardEditor.keys": "Tab / Maiusc+Tab: campo · Sinistra/Destra: modifica (Maiusc ×5)\\nR: ripristina campo · Maiusc+R: ripristina carta · Invio: salva e nascondi · F2: nascondi · Esc: chiudi anteprima",
+  "cardEditor.keys": "Tab / Maiusc+Tab: campo · Sinistra/Destra: modifica (Maiusc ×5)\nR: ripristina campo · Maiusc+R: ripristina carta · Invio: salva e nascondi · F2: nascondi · Esc: chiudi anteprima",
   "cardEditor.number": "numero",
   "cardEditor.original": "originale: {0}",
   "cardEditor.changed": "modificato",

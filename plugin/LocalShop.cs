@@ -1490,11 +1490,12 @@ public sealed partial class LocalProfile
         && a.PacksSinceEpic == b.PacksSinceEpic && a.FirstLegendaryReceived == b.FirstLegendaryReceived;
     private static void ValidateFairReceipt(LocalPackResult pack) {
         bool wild = FairPackRules.IsWildPackType(pack.PackType);
+        bool standard = pack.PackType == FairPackRules.Standard;
         if (!FairPackRules.StoredPackTypes.Contains(pack.PackType) || (pack.PackRuleVersion < 1 || pack.PackRuleVersion > FairPackRules.RuleVersion)
-            || (wild ? (pack.PoolVersion < 1 || !FairPackRules.HasWildPoolVersion(pack.PackType, pack.PoolVersion)) : pack.PoolVersion != 0)
+            || (wild ? (pack.PoolVersion < 1 || !FairPackRules.HasWildPoolVersion(pack.PackType, pack.PoolVersion)) : standard ? pack.PoolVersion < 0 || pack.PoolVersion > FairPackRules.CurrentStandardPoolVersion : pack.PoolVersion != 0)
             || pack.Cards == null || pack.Cards.Count != 5) throw new InvalidOperationException("Invalid fair pack receipt.");
         ValidateCounters(pack.CountersBefore);
-        var eligible = wild
+        var eligible = wild || standard
             ? new HashSet<string>(FairPackRules.Eligible(pack.PackType, pack.PackRuleVersion, pack.PoolVersion).Select(c => c.Id), StringComparer.Ordinal)
             : packCardIds.Value[pack.PackType];
         if (pack.Cards.Any(c => c == null || !eligible.Contains(c.Id) || c.DuplicateGold != 0 || c.AcquiredBefore < 0 || c.AcquiredBefore > MaximumPlayset

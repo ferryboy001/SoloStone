@@ -273,7 +273,7 @@
   "cardEditor.effects": "เอฟเฟกต์จริง (อัปเดตคำอธิบายด้านล่าง)",
   "cardEditor.empty": "ไม่มีการ์ดให้แก้ไข",
   "cardEditor.health": "พลังชีวิต",
-  "cardEditor.keys": "Tab / Shift+Tab: เลือกช่อง · ซ้าย/ขวา: เปลี่ยนค่า (Shift ×5)\\nR: รีเซ็ตช่อง · Shift+R: รีเซ็ตการ์ด · Enter: บันทึกและซ่อน · F2: ซ่อน · Esc: ปิดตัวอย่าง",
+  "cardEditor.keys": "Tab / Shift+Tab: เลือกช่อง · ซ้าย/ขวา: เปลี่ยนค่า (Shift ×5)\nR: รีเซ็ตช่อง · Shift+R: รีเซ็ตการ์ด · Enter: บันทึกและซ่อน · F2: ซ่อน · Esc: ปิดตัวอย่าง",
   "cardEditor.number": "ตัวเลข",
   "cardEditor.original": "เดิม: {0}",
   "cardEditor.changed": "แก้ไขแล้ว",

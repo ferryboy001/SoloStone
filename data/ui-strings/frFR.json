@@ -273,7 +273,7 @@
   "cardEditor.effects": "Effet réel (actualise la description ci-dessous)",
   "cardEditor.empty": "Aucune carte à modifier.",
   "cardEditor.health": "Vie",
-  "cardEditor.keys": "Tab / Maj+Tab : champ · Gauche/Droite : modifier (Maj ×5)\\nR : réinitialiser le champ · Maj+R : réinitialiser la carte · Entrée : enregistrer et masquer · F2 : masquer · Échap : fermer l’aperçu",
+  "cardEditor.keys": "Tab / Maj+Tab : champ · Gauche/Droite : modifier (Maj ×5)\nR : réinitialiser le champ · Maj+R : réinitialiser la carte · Entrée : enregistrer et masquer · F2 : masquer · Échap : fermer l’aperçu",
   "cardEditor.number": "nombre",
   "cardEditor.original": "origine : {0}",
   "cardEditor.changed": "modifié",

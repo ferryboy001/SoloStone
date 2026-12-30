@@ -273,7 +273,7 @@
   "cardEditor.effects": "Фактический эффект (обновляет описание ниже)",
   "cardEditor.empty": "Нет карт для редактирования.",
   "cardEditor.health": "Здоровье",
-  "cardEditor.keys": "Tab / Shift+Tab: поле · Влево/вправо: изменить (Shift ×5)\\nR: сбросить поле · Shift+R: сбросить карту · Enter: сохранить и скрыть · F2: скрыть · Esc: закрыть предпросмотр",
+  "cardEditor.keys": "Tab / Shift+Tab: поле · Влево/вправо: изменить (Shift ×5)\nR: сбросить поле · Shift+R: сбросить карту · Enter: сохранить и скрыть · F2: скрыть · Esc: закрыть предпросмотр",
   "cardEditor.number": "число",
   "cardEditor.original": "исходное значение: {0}",
   "cardEditor.changed": "изменено",

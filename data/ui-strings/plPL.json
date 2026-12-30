@@ -273,7 +273,7 @@
   "cardEditor.effects": "Rzeczywisty efekt (aktualizuje opis poniżej)",
   "cardEditor.empty": "Brak kart do edycji.",
   "cardEditor.health": "Zdrowie",
-  "cardEditor.keys": "Tab / Shift+Tab: pole · Lewo/Prawo: zmień (Shift ×5)\\nR: przywróć pole · Shift+R: przywróć kartę · Enter: zapisz i ukryj · F2: ukryj · Esc: zamknij podgląd",
+  "cardEditor.keys": "Tab / Shift+Tab: pole · Lewo/Prawo: zmień (Shift ×5)\nR: przywróć pole · Shift+R: przywróć kartę · Enter: zapisz i ukryj · F2: ukryj · Esc: zamknij podgląd",
   "cardEditor.number": "liczba",
   "cardEditor.original": "wartość pierwotna: {0}",
   "cardEditor.changed": "zmieniono",

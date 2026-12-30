@@ -75,6 +75,7 @@ public static class FairPackRules
     internal static bool KnownStoredType(string type) => type == Classic || IsWildPackType(type) || IsKnown(type);
     public static string NewestSet => Catalogue.Value.NewestSet;
     public static bool IsKnown(string packType) => (packType != Classic || ClassicCompatibility.Enabled) && Catalogue.Value.IsKnown(packType);
+    internal static int CurrentStandardPoolVersion => Catalogue.Value.CurrentStandardPoolVersion;
     public static int CurrentWildPoolVersion => Catalogue.Value.CurrentWildPoolVersion;
     public static IReadOnlyList<string> WildExpansionPackTypes => Catalogue.Value.WildExpansionPackTypes;
     public static bool IsWildPackType(string packType) => packType == Wild || (packType != null && ShippedWildExpansionPackSet.Contains(packType));
@@ -91,7 +92,7 @@ public static class FairPackRules
     public static IReadOnlyList<EngineCard> Eligible(string packType, int ruleVersion, int poolVersion) => GetPool(packType, ruleVersion, poolVersion).Cards;
 
     public static FairPackDraw Generate(string packType, int ruleVersion, ulong packSeed, long packSequence,
-        FairPackCounters before, Func<string, int> acquired, int poolVersion = 0)
+        FairPackCounters before, Func<string, int> acquired, int poolVersion = -1)
     {
         if (packSequence < 0) throw new ArgumentOutOfRangeException(nameof(packSequence));
         if (before == null) throw new ArgumentNullException(nameof(before));
@@ -191,7 +192,7 @@ public static class FairPackRules
         return result;
     }
 
-    private static Pool GetPool(string packType, int version, int poolVersion = 0) => Catalogue.Value.GetPool(packType, version, poolVersion);
+    private static Pool GetPool(string packType, int version, int poolVersion = -1) => Catalogue.Value.GetPool(packType, version, poolVersion);
 
     internal sealed class PackCatalogue
     {
@@ -199,18 +200,20 @@ public static class FairPackRules
         internal readonly string MetaHash;
         internal readonly string NewestSet;
         internal readonly int CurrentWildPoolVersion;
+        internal int CurrentStandardPoolVersion => originalStandardPool == null ? 0 : 1;
         internal readonly IReadOnlyList<string> WildExpansionPackTypes;
         internal readonly IReadOnlyList<string> WildAdmittedIds;
         private readonly HashSet<string> wildExpansionPackSet;
         private readonly HashSet<string> wildAdmittedSet;
         private readonly Dictionary<string, Pool> pools;
+        private readonly Pool originalStandardPool;
         private readonly Dictionary<int, Pool> wildPools;
         private readonly Dictionary<string, Dictionary<int, Pool>> wildExpansionPools;
         private readonly Dictionary<string, object> boosters;
 
         internal PackCatalogue(IReadOnlyList<string> types, string newestSet, string metaHash, Dictionary<string, Pool> pools,
             Dictionary<string, object> boosters, Dictionary<int, Pool> wildPools = null, int currentWildPoolVersion = 0,
-            IReadOnlyList<string> wildExpansionPackTypes = null, Dictionary<string, Dictionary<int, Pool>> wildExpansionPools = null)
+            IReadOnlyList<string> wildExpansionPackTypes = null, Dictionary<string, Dictionary<int, Pool>> wildExpansionPools = null, Pool originalStandardPool = null)
         {
             PackTypes = types; NewestSet = newestSet; MetaHash = metaHash; this.pools = pools; this.boosters = boosters;
             this.wildPools = wildPools ?? new Dictionary<int, Pool>();
@@ -218,6 +221,7 @@ public static class FairPackRules
             WildExpansionPackTypes = wildExpansionPackTypes ?? Array.AsReadOnly(Array.Empty<string>());
             wildExpansionPackSet = new HashSet<string>(WildExpansionPackTypes, StringComparer.Ordinal);
             CurrentWildPoolVersion = currentWildPoolVersion;
+            this.originalStandardPool = originalStandardPool;
             var admitted = currentWildPoolVersion > 0 && this.wildPools.TryGetValue(currentWildPoolVersion, out var latestWild)
                 ? latestWild.Cards.Select(c => c.Id).ToArray() : Array.Empty<string>();
             WildAdmittedIds = Array.AsReadOnly(admitted);
@@ -249,25 +253,32 @@ public static class FairPackRules
             if (!IsKnown(type)) throw new ArgumentOutOfRangeException(nameof(type), "Unknown pack type.");
             return type == Legacy ? LegacyBoosterId : Convert.ToInt32(boosters[type]);
         }
-        internal IReadOnlyList<EngineCard> Eligible(string type, int version, int poolVersion = 0) => GetPool(type, version, poolVersion).Cards;
-        internal Pool GetPool(string type, int version, int poolVersion = 0)
+        internal IReadOnlyList<EngineCard> Eligible(string type, int version, int poolVersion = -1) => GetPool(type, version, poolVersion).Cards;
+        internal Pool GetPool(string type, int version, int poolVersion = -1)
         {
             if (version < 1 || version > RuleVersion) throw new ArgumentOutOfRangeException(nameof(version), "Unknown fair-pack rule version.");
             if (type == Wild)
             {
-                int effective = poolVersion == 0 ? CurrentWildPoolVersion : poolVersion;
+                int effective = poolVersion == -1 || poolVersion == 0 ? CurrentWildPoolVersion : poolVersion;
                 if (!wildPools.TryGetValue(effective, out var wildPool))
                     throw new ArgumentOutOfRangeException(nameof(poolVersion), "Unknown Wild fair-pack pool version.");
                 return wildPool;
             }
             if (IsWildExpansionPackType(type))
             {
-                int effective = poolVersion == 0 ? CurrentWildPoolVersion : poolVersion;
+                int effective = poolVersion == -1 || poolVersion == 0 ? CurrentWildPoolVersion : poolVersion;
                 if (!wildExpansionPools[type].TryGetValue(effective, out var expPool))
                     throw new ArgumentOutOfRangeException(nameof(poolVersion), "Unknown Wild expansion fair-pack pool version.");
                 return expPool;
             }
-            if (poolVersion != 0) throw new ArgumentOutOfRangeException(nameof(poolVersion), "Non-Wild pack types require poolVersion 0.");
+            if (type == Standard)
+            {
+                if (poolVersion == 0 && originalStandardPool != null) return originalStandardPool;
+                if (poolVersion == -1 || poolVersion == CurrentStandardPoolVersion) return pools[Standard];
+                throw new ArgumentOutOfRangeException(nameof(poolVersion), "Unknown Standard fair-pack pool version.");
+            }
+            if (poolVersion != -1 && poolVersion != 0)
+                throw new ArgumentOutOfRangeException(nameof(poolVersion), "Expansion pack types require poolVersion 0.");
             if (type == null || !pools.ContainsKey(type)) throw new ArgumentOutOfRangeException(nameof(type), "Not a fair-pack type.");
             return pools[type];
         }
@@ -364,6 +375,10 @@ public static class FairPackRules
             }
             pools.Add(set, new Pool(cards));
         }
+        // Receipts written before Black Empire used pool version zero.
+        var originalStandardPool = string.Equals(metaId, "black-empire", StringComparison.Ordinal)
+            ? new Pool(pools.Where(entry => entry.Key != "BE").SelectMany(entry => entry.Value.Cards))
+            : null;
         pools.Add(Standard, new Pool(pools.Values.SelectMany(p => p.Cards)));
         // Canonical UTF-8: id LF, comma-separated policy-ordered expansion sets LF, newestSet LF.
         string canonicalMeta = metaId + "\n" + string.Join(",", types.Skip(1)) + "\n" + newestSet + "\n";
@@ -452,7 +467,7 @@ public static class FairPackRules
             throw new InvalidOperationException("Wild expansion pack types drifted from the shipped identities.");
 #endif
         return new PackCatalogue(types, newestSet, Hash(Encoding.UTF8.GetBytes(canonicalMeta)), pools, boosters, wildPools, currentWildPoolVersion,
-            Array.AsReadOnly(wildExpansionPackTypes.ToArray()), wildExpansionPools);
+            Array.AsReadOnly(wildExpansionPackTypes.ToArray()), wildExpansionPools, originalStandardPool);
     }
 
     private struct PackRandom

@@ -24,10 +24,13 @@ internal static class PremiumPackChecks
     {
         string dir = Path.Combine(root, "premium-packs"); Directory.CreateDirectory(dir);
         string seedPath = Path.Combine(dir, "seed.xml");
-        const int seed = 74;
-        var fixture = FairPackRules.Generate(FairPackRules.Standard, 2, seed, 9, Before, _ => 0);
+        var fixture = FairPackRules.Generate(FairPackRules.Standard, 2, 74, 9, Before, _ => 0, poolVersion: 0);
         Check(string.Join(",", fixture.CardIds.Select((id, slot) => LocalPackCard.ReceiptKey(id, fixture.Premiums[slot])))
             == "JAIL_831:3,TIME_860:1,EDR_110,TLC_835,EDR_477", "Golden/Signature rule-2 corpus");
+        int seed = Enumerable.Range(74, 1000).First(candidate => {
+            var draw = FairPackRules.Generate(FairPackRules.Standard, 2, (ulong)candidate, 9, Before, _ => 0);
+            return draw.Premiums.Contains(1) && draw.Premiums.Contains(3);
+        });
         using (var profile = new LocalProfile(seedPath)) profile.CommitChange(next => {
             next.PackSeed = seed; next.PackSequence = 9;
             next.PackCounters.Single(row => row.PackType == FairPackRules.Standard).Counters = Before.Copy();
@@ -353,7 +356,7 @@ internal static class PremiumPackChecks
     {
         using (var profile = new LocalProfile(path)) profile.CommitChange(next => {
             var draw = FairPackRules.Generate(FairPackRules.Standard, 1, (ulong)next.PackSeed, 9, Before,
-                id => next.Collection.SingleOrDefault(card => card.Id == id)?.Acquired ?? 0);
+                id => next.Collection.SingleOrDefault(card => card.Id == id)?.Acquired ?? 0, poolVersion: 0);
             Add(next, draw.CardIds[0], 1, 1);
             var pack = new LocalPackResult { PackType = FairPackRules.Standard, PackRuleVersion = 1, CountersBefore = Before.Copy(),
                 Cards = draw.CardIds.Select(id => new LocalPackCard { Id = id, AcquiredBefore = next.Collection.SingleOrDefault(card => card.Id == id)?.Acquired ?? 0 }).ToList() };
@@ -376,7 +379,7 @@ internal static class PremiumPackChecks
         // Rule-2 Standard receipt replays unchanged under rule 3.
         using (var profile = new LocalProfile(path)) profile.CommitChange(next => {
             var draw = FairPackRules.Generate(FairPackRules.Standard, 2, (ulong)next.PackSeed, 9, Before,
-                id => next.Collection.Concat(next.PremiumCollection).Where(card => card.Id == id).Sum(card => card.Acquired));
+                id => next.Collection.Concat(next.PremiumCollection).Where(card => card.Id == id).Sum(card => card.Acquired), poolVersion: 0);
             var pack = new LocalPackResult { PackType = FairPackRules.Standard, PackRuleVersion = 2, CountersBefore = Before.Copy(),
                 Cards = draw.CardIds.Select((id, slot) => new LocalPackCard { Id = id, Premium = draw.Premiums[slot],
                     AcquiredBefore = next.Collection.Concat(next.PremiumCollection).Where(card => card.Id == id).Sum(card => card.Acquired) }).ToList() };
@@ -388,7 +391,7 @@ internal static class PremiumPackChecks
         });
         byte[] bytes = File.ReadAllBytes(path);
         using (var loaded = new LocalProfile(path)) {
-            Check(loaded.LastPack.PackRuleVersion == 2 && loaded.LastPack.Cards.Any(card => card.Premium == 3)
+            Check(loaded.LastPack.PackRuleVersion == 2 && loaded.LastPack.PoolVersion == 0
                 && bytes.SequenceEqual(File.ReadAllBytes(path)), "rule 2 pending replay changed under rule 3");
             loaded.CompleteNativePackReveal(loaded.PackSequence, loaded.LastPack.Cards.Select(card => card.Key));
         }

@@ -273,7 +273,7 @@
   "cardEditor.effects": "Effekt (aktualisiert die Beschreibung unten)",
   "cardEditor.empty": "Keine Karte zum Bearbeiten.",
   "cardEditor.health": "Leben",
-  "cardEditor.keys": "Tab / Umschalt+Tab: Feld · Links/Rechts: ändern (Umschalt ×5)\\nR: Feld zurücksetzen · Umschalt+R: Karte zurücksetzen · Eingabe: speichern und ausblenden · F2: ausblenden · Esc: Vorschau schließen",
+  "cardEditor.keys": "Tab / Umschalt+Tab: Feld · Links/Rechts: ändern (Umschalt ×5)\nR: Feld zurücksetzen · Umschalt+R: Karte zurücksetzen · Eingabe: speichern und ausblenden · F2: ausblenden · Esc: Vorschau schließen",
   "cardEditor.number": "Zahl",
   "cardEditor.original": "Original: {0}",
   "cardEditor.changed": "bearbeitet",

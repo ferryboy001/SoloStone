@@ -273,7 +273,7 @@
   "cardEditor.effects": "Efeito real (atualiza a descrição abaixo)",
   "cardEditor.empty": "Não há cartas para editar.",
   "cardEditor.health": "Vida",
-  "cardEditor.keys": "Tab / Shift+Tab: campo · Esquerda/Direita: alterar (Shift ×5)\\nR: restaurar campo · Shift+R: restaurar carta · Enter: salvar e ocultar · F2: ocultar · Esc: fechar prévia",
+  "cardEditor.keys": "Tab / Shift+Tab: campo · Esquerda/Direita: alterar (Shift ×5)\nR: restaurar campo · Shift+R: restaurar carta · Enter: salvar e ocultar · F2: ocultar · Esc: fechar prévia",
   "cardEditor.number": "número",
   "cardEditor.original": "original: {0}",
   "cardEditor.changed": "editado",

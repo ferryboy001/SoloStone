@@ -1902,7 +1902,8 @@ public sealed partial class LocalProfile : IDisposable
             var acquired = state != null ? state.AcquiredById
                 : next.Collection.Concat(next.PremiumCollection).GroupBy(card => card.Id)
                     .ToDictionary(group => group.Key, group => group.Sum(card => card.Acquired), StringComparer.Ordinal);
-            int poolVersion = FairPackRules.IsWildPackType(packType) ? FairPackRules.CurrentWildPoolVersion : 0;
+            int poolVersion = FairPackRules.IsWildPackType(packType) ? FairPackRules.CurrentWildPoolVersion
+                : packType == FairPackRules.Standard ? FairPackRules.CurrentStandardPoolVersion : 0;
             var draw = FairPackRules.Generate(packType, FairPackRules.RuleVersion, (ulong)next.PackSeed, next.PackSequence,
                 before.Copy(), id => acquired.TryGetValue(id, out int count) ? count : 0, poolVersion);
             result = new LocalPackResult { PackRuleVersion = FairPackRules.RuleVersion, PoolVersion = poolVersion,
