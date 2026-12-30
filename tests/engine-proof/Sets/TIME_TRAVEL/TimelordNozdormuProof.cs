@@ -81,6 +81,7 @@ internal static class TimelordNozdormuProof
         foreach (var meta in new[] { "violet-hold", "black-empire", "historical-v1" })
         {
             var game = HeraldProof.New(CardClass.MAGE);
+            if (meta == "violet-hold") KnownMetaProofFixture.UseVioletHold(game);
             if (meta == "black-empire") KnownMetaProofFixture.UseBlackEmpire(game);
             if (meta == "historical-v1") PinnedPoolFixture.Use(game);
             string newest = meta == "violet-hold" ? "JAIL_007" : "BE_861";
@@ -111,6 +112,7 @@ internal static class TimelordNozdormuProof
         {
             var g = HeraldProof.New(CardClass.MAGE);
             if (blackEmpire) KnownMetaProofFixture.UseBlackEmpire(g);
+            else KnownMetaProofFixture.UseVioletHold(g);
             var p = g.Player1;
             var source = Summon(p, "TIME_063");
             End(g); Play(g, p.Opponent, "EX1_287"); End(g);

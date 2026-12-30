@@ -214,6 +214,7 @@ internal static class NativeHomeUI
     // The disabled fourth-mode face says Fan-made modes (community mods, modder toolkit); it stays inert.
     // Only the native face text changes, so font, plate and size stay native; the tooltip headline reads the same text.
     internal const string FanModesLabel = "Fan-made modes";
+    internal static string ActiveFanModesLabel => string.Equals(LocalNativeText.ClientLocale(), "zhCN", StringComparison.OrdinalIgnoreCase) ? "玩家自制模式" : FanModesLabel;
     internal const string ArenaEntry = "home.arena", FanModesEntry = "home.battlegrounds";
 
     // Keep Arena above Fan-made modes while that placeholder is active, including when Arena is playable.
@@ -228,9 +229,10 @@ internal static class NativeHomeUI
     private static void LabelFanModes(Box box, Action<string> report)
     {
         var button = box?.m_BattleGroundsButton;
-        if (button == null || button.GetText() == FanModesLabel) return;
-        button.SetText(FanModesLabel);
-        report?.Invoke("NATIVE_MENU battlegrounds label -> " + FanModesLabel);
+        string want = ActiveFanModesLabel;
+        if (button == null || button.GetText() == want) return;
+        button.SetText(want);
+        report?.Invoke("NATIVE_MENU battlegrounds label -> " + want);
         FitFanModesText(box, button, report);
     }
 

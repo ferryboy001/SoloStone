@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "libraryVersion": 1,
- "activeMeta": "violet-hold",
+ "activeMeta": "black-empire",
  "_doc": "NPC World v1 deck library (spec 2026-10-25-npc-world-v1-design.md). WP1 appends admitted decks from data/npc/admission-report-v1.json + candidate files; cards use the recipes-v1 {id,count} shape.",
  "_generated": "tools/agents/npc_deck_import.py; measured by auto-golden gauntlet runs: wp1-r1, wp1-r1-zee, wp1-r2-warlock, wp1-r3-legacy; skipped lists are in _skipped",
  "decks": [
@@ -7217,6 +7217,818 @@
    "ownerReview": [
     "powerTier"
    ]
+  },
+  {
+   "id": "npc-be-amitut-holy-paladin",
+   "version": 1,
+   "name": "Amitut Holy Paladin",
+   "class": "PALADIN",
+   "hero": "HERO_04",
+   "origin": "candidate:black-empire-vs365",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "control",
+    "powerTier": 1,
+    "pilotDifficulty": 3,
+    "annoyance": 1,
+    "fun": 4,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "source": {
+    "site": "vicioussyndicate.com",
+    "url": "https://www.vicioussyndicate.com/decks/amitut-holy-paladin-2/",
+    "accessed": "2026-12-30",
+    "deckCode": "AAECAZ8FBLSBB8ODB5f6B8OLCA2cnwTunwSF/gXP/gbI/wbLqQfErge+sgfmxQfx8Aev9gfx/AeygAgAAA==",
+    "changes": "exact decoded list (10 BE cards, all 30 verified Standard in black-empire)"
+   },
+   "cards": [
+    {
+     "id": "EDR_259",
+     "count": 1
+    },
+    {
+     "id": "EDR_856",
+     "count": 1
+    },
+    {
+     "id": "BE_143",
+     "count": 1
+    },
+    {
+     "id": "BE_009",
+     "count": 1
+    },
+    {
+     "id": "CORE_CS2_093",
+     "count": 2
+    },
+    {
+     "id": "CORE_EX1_619",
+     "count": 2
+    },
+    {
+     "id": "TTN_851",
+     "count": 2
+    },
+    {
+     "id": "EDR_251",
+     "count": 2
+    },
+    {
+     "id": "EDR_253",
+     "count": 2
+    },
+    {
+     "id": "TIME_019",
+     "count": 2
+    },
+    {
+     "id": "TIME_700",
+     "count": 2
+    },
+    {
+     "id": "END_011",
+     "count": 2
+    },
+    {
+     "id": "MEND_802",
+     "count": 2
+    },
+    {
+     "id": "BE_153",
+     "count": 2
+    },
+    {
+     "id": "BE_183",
+     "count": 2
+    },
+    {
+     "id": "BE_146",
+     "count": 2
+    },
+    {
+     "id": "BE_154",
+     "count": 2
+    }
+   ],
+   "sideboards": [],
+   "admissionNote": "Local black-empire meta import (validated 30/30 against OfflinePoolCatalog.xml); unmeasured by auto-golden gauntlet.",
+   "pilot": "auto"
+  },
+  {
+   "id": "npc-be-handbuff-vyranoth-death-knight",
+   "version": 1,
+   "name": "Handbuff Vyranoth Death Knight",
+   "class": "DEATHKNIGHT",
+   "hero": "HERO_11",
+   "origin": "candidate:black-empire-vs365",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "midrange",
+    "powerTier": 1,
+    "pilotDifficulty": 3,
+    "annoyance": 1,
+    "fun": 4,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "source": {
+    "site": "vicioussyndicate.com",
+    "url": "https://www.vicioussyndicate.com/decks/handbuff-vyranoth-death-knight/",
+    "accessed": "2026-12-30",
+    "deckCode": "AAECAfHhBAqz9wTZ5Qal/AbDgweCmAfisQePwged2wf7+weLhggKh/YE1+UGgf0Gl4IHupUHk78Hv98HhfwH0f0HvYwIAAA=",
+    "changes": "exact decoded list (8 BE cards, all 30 verified Standard in black-empire)"
+   },
+   "cards": [
+    {
+     "id": "RLK_720",
+     "count": 1
+    },
+    {
+     "id": "CORE_RLK_712",
+     "count": 1
+    },
+    {
+     "id": "EDR_453",
+     "count": 1
+    },
+    {
+     "id": "EDR_856",
+     "count": 1
+    },
+    {
+     "id": "TLC_100",
+     "count": 1
+    },
+    {
+     "id": "END_004",
+     "count": 1
+    },
+    {
+     "id": "CATA_213",
+     "count": 1
+    },
+    {
+     "id": "JAIL_446",
+     "count": 1
+    },
+    {
+     "id": "BE_298",
+     "count": 1
+    },
+    {
+     "id": "BE_784",
+     "count": 1
+    },
+    {
+     "id": "RLK_708",
+     "count": 2
+    },
+    {
+     "id": "CORE_RLK_062",
+     "count": 2
+    },
+    {
+     "id": "EDR_814",
+     "count": 2
+    },
+    {
+     "id": "EDR_813",
+     "count": 2
+    },
+    {
+     "id": "TLC_436",
+     "count": 2
+    },
+    {
+     "id": "CATA_469",
+     "count": 2
+    },
+    {
+     "id": "JAIL_454",
+     "count": 2
+    },
+    {
+     "id": "BE_571",
+     "count": 2
+    },
+    {
+     "id": "BE_733",
+     "count": 2
+    },
+    {
+     "id": "BE_EVENT_100",
+     "count": 2
+    }
+   ],
+   "sideboards": [],
+   "admissionNote": "Local black-empire meta import (validated 30/30 against OfflinePoolCatalog.xml); unmeasured by auto-golden gauntlet.",
+   "pilot": "auto"
+  },
+  {
+   "id": "npc-be-judgment-infinity-paladin",
+   "version": 1,
+   "name": "Judgment Infinity Paladin",
+   "class": "PALADIN",
+   "hero": "HERO_04",
+   "origin": "candidate:black-empire-vs365",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "control",
+    "powerTier": 2,
+    "pilotDifficulty": 3,
+    "annoyance": 1,
+    "fun": 4,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "source": {
+    "site": "vicioussyndicate.com",
+    "url": "https://www.vicioussyndicate.com/decks/judgment-infinity-paladin/",
+    "accessed": "2026-12-30",
+    "deckCode": "AAECAZ8FAtedB+CdBw7unwStoATJoASh1ATTngbP/gabqQftrAe/sgfBsgeY3Qe83Qfx8AeygAgAAA==",
+    "changes": "exact decoded list (4 BE cards, all 30 verified Standard in black-empire)"
+   },
+   "cards": [
+    {
+     "id": "DINO_410",
+     "count": 1
+    },
+    {
+     "id": "DINO_411",
+     "count": 1
+    },
+    {
+     "id": "CORE_EX1_619",
+     "count": 2
+    },
+    {
+     "id": "CORE_NEW1_018",
+     "count": 2
+    },
+    {
+     "id": "CORE_ICC_038",
+     "count": 2
+    },
+    {
+     "id": "CORE_NEW1_020",
+     "count": 2
+    },
+    {
+     "id": "CORE_UNG_205",
+     "count": 2
+    },
+    {
+     "id": "EDR_251",
+     "count": 2
+    },
+    {
+     "id": "TIME_015",
+     "count": 2
+    },
+    {
+     "id": "CORE_DMF_067",
+     "count": 2
+    },
+    {
+     "id": "END_012",
+     "count": 2
+    },
+    {
+     "id": "END_013",
+     "count": 2
+    },
+    {
+     "id": "JAIL_326",
+     "count": 2
+    },
+    {
+     "id": "JAIL_377",
+     "count": 2
+    },
+    {
+     "id": "BE_153",
+     "count": 2
+    },
+    {
+     "id": "BE_154",
+     "count": 2
+    }
+   ],
+   "sideboards": [],
+   "admissionNote": "Local black-empire meta import (validated 30/30 against OfflinePoolCatalog.xml); unmeasured by auto-golden gauntlet.",
+   "pilot": "auto"
+  },
+  {
+   "id": "npc-be-kalec-burn-mage",
+   "version": 1,
+   "name": "Kalec Burn Mage",
+   "class": "MAGE",
+   "hero": "HERO_08",
+   "origin": "candidate:black-empire-vs365",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "aggro",
+    "powerTier": 2,
+    "pilotDifficulty": 3,
+    "annoyance": 1,
+    "fun": 4,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "source": {
+    "site": "vicioussyndicate.com",
+    "url": "https://www.vicioussyndicate.com/decks/kalec-burn-mage-2/",
+    "accessed": "2026-12-30",
+    "deckCode": "AAECAf0EBLKHB4i+B63aB+H2Bw2zhwf5mwfopQeLsQfWsgfWvAeSxAesxgeqyQed2QeT2gf79Qe/jAgAAA==",
+    "changes": "exact decoded list (5 BE cards, all 30 verified Standard in black-empire)"
+   },
+   "cards": [
+    {
+     "id": "FIR_910",
+     "count": 1
+    },
+    {
+     "id": "CATA_458",
+     "count": 1
+    },
+    {
+     "id": "JAIL_321",
+     "count": 1
+    },
+    {
+     "id": "BE_270",
+     "count": 1
+    },
+    {
+     "id": "FIR_911",
+     "count": 2
+    },
+    {
+     "id": "TLC_364",
+     "count": 2
+    },
+    {
+     "id": "TIME_855",
+     "count": 2
+    },
+    {
+     "id": "CORE_DRG_107",
+     "count": 2
+    },
+    {
+     "id": "END_022",
+     "count": 2
+    },
+    {
+     "id": "CATA_452",
+     "count": 2
+    },
+    {
+     "id": "CATA_485",
+     "count": 2
+    },
+    {
+     "id": "CATA_489",
+     "count": 2
+    },
+    {
+     "id": "CATA_EVENT_401",
+     "count": 2
+    },
+    {
+     "id": "JAIL_312",
+     "count": 2
+    },
+    {
+     "id": "CORE_SW_108",
+     "count": 2
+    },
+    {
+     "id": "BE_251",
+     "count": 2
+    },
+    {
+     "id": "BE_EVENT_101",
+     "count": 2
+    }
+   ],
+   "sideboards": [],
+   "admissionNote": "Local black-empire meta import (validated 30/30 against OfflinePoolCatalog.xml); unmeasured by auto-golden gauntlet.",
+   "pilot": "auto"
+  },
+  {
+   "id": "npc-be-ritual-zoo-warlock",
+   "version": 1,
+   "name": "Ritual Zoo Warlock",
+   "class": "WARLOCK",
+   "hero": "HERO_07",
+   "origin": "candidate:black-empire-vs365",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "aggro",
+    "powerTier": 1,
+    "pilotDifficulty": 3,
+    "annoyance": 1,
+    "fun": 4,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "source": {
+    "site": "vicioussyndicate.com",
+    "url": "https://www.vicioussyndicate.com/decks/ritual-zoo-warlock-2/",
+    "accessed": "2026-12-30",
+    "deckCode": "AAECAf0GBMODB9vgB6D2B+35Bw3QngbTngbXlweEmQeirQekrQeorQf2wQeB9geK9geN9gfp+Qfr+QcAAA==",
+    "changes": "exact decoded list (12 BE cards, all 30 verified Standard in black-empire)"
+   },
+   "cards": [
+    {
+     "id": "EDR_856",
+     "count": 1
+    },
+    {
+     "id": "CAP_405",
+     "count": 1
+    },
+    {
+     "id": "BE_090",
+     "count": 1
+    },
+    {
+     "id": "BE_728",
+     "count": 1
+    },
+    {
+     "id": "CORE_SCH_713",
+     "count": 2
+    },
+    {
+     "id": "CORE_UNG_205",
+     "count": 2
+    },
+    {
+     "id": "TLC_603",
+     "count": 2
+    },
+    {
+     "id": "TLC_451",
+     "count": 2
+    },
+    {
+     "id": "TIME_025",
+     "count": 2
+    },
+    {
+     "id": "TIME_026",
+     "count": 2
+    },
+    {
+     "id": "TIME_029",
+     "count": 2
+    },
+    {
+     "id": "CATA_210",
+     "count": 2
+    },
+    {
+     "id": "BE_085",
+     "count": 2
+    },
+    {
+     "id": "BE_086",
+     "count": 2
+    },
+    {
+     "id": "BE_094",
+     "count": 2
+    },
+    {
+     "id": "BE_726",
+     "count": 2
+    },
+    {
+     "id": "BE_729",
+     "count": 2
+    }
+   ],
+   "sideboards": [],
+   "admissionNote": "Local black-empire meta import (validated 30/30 against OfflinePoolCatalog.xml); unmeasured by auto-golden gauntlet.",
+   "pilot": "auto"
+  },
+  {
+   "id": "npc-be-n-zoth-egg-priest",
+   "version": 1,
+   "name": "N'Zoth Egg Priest",
+   "class": "PRIEST",
+   "hero": "HERO_09",
+   "origin": "candidate:black-empire-vs365",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "midrange",
+    "powerTier": 2,
+    "pilotDifficulty": 3,
+    "annoyance": 1,
+    "fun": 4,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "source": {
+    "site": "vicioussyndicate.com",
+    "url": "https://www.vicioussyndicate.com/decks/nzoth-egg-priest/",
+    "accessed": "2026-12-30",
+    "deckCode": "AAECAa0GBsODB/WYB+ybB9edB4XrB9z7BwyFnwTwnwSFhgfgnQfksgeyxQevyQewyQeT3wfV4Af04Afh+gcAAA==",
+    "changes": "exact decoded list (4 BE cards, all 30 verified Standard in black-empire)"
+   },
+   "cards": [
+    {
+     "id": "EDR_856",
+     "count": 1
+    },
+    {
+     "id": "TLC_106",
+     "count": 1
+    },
+    {
+     "id": "TLC_252",
+     "count": 1
+    },
+    {
+     "id": "DINO_410",
+     "count": 1
+    },
+    {
+     "id": "BE_017",
+     "count": 1
+    },
+    {
+     "id": "BE_228",
+     "count": 1
+    },
+    {
+     "id": "CORE_CS1_130",
+     "count": 2
+    },
+    {
+     "id": "CORE_EX1_197",
+     "count": 2
+    },
+    {
+     "id": "EDR_970",
+     "count": 2
+    },
+    {
+     "id": "DINO_411",
+     "count": 2
+    },
+    {
+     "id": "END_025",
+     "count": 2
+    },
+    {
+     "id": "CATA_308",
+     "count": 2
+    },
+    {
+     "id": "JAIL_912",
+     "count": 2
+    },
+    {
+     "id": "JAIL_913",
+     "count": 2
+    },
+    {
+     "id": "JAIL_940",
+     "count": 2
+    },
+    {
+     "id": "CAP_801",
+     "count": 2
+    },
+    {
+     "id": "CAP_805",
+     "count": 2
+    },
+    {
+     "id": "BE_221",
+     "count": 2
+    }
+   ],
+   "sideboards": [],
+   "admissionNote": "Local black-empire meta import (validated 30/30 against OfflinePoolCatalog.xml); unmeasured by auto-golden gauntlet.",
+   "pilot": "auto"
+  },
+  {
+   "id": "npc-be-unstable-handbuff-death-knight",
+   "version": 1,
+   "name": "Unstable Handbuff Death Knight",
+   "class": "DEATHKNIGHT",
+   "hero": "HERO_11",
+   "origin": "candidate:black-empire-vs365",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "midrange",
+    "powerTier": 2,
+    "pilotDifficulty": 3,
+    "annoyance": 1,
+    "fun": 4,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "source": {
+    "site": "vicioussyndicate.com",
+    "url": "https://www.vicioussyndicate.com/decks/unstable-handbuff-death-knight/",
+    "accessed": "2026-12-30",
+    "deckCode": "AAECAfHhBALSrged2wcOh/YE1+UGl4IHupUH4J0H4rEHjr8Hk78H9sEHm8UHtNoHhfwHpIEIvYwIAAA=",
+    "changes": "exact decoded list (6 BE cards, all 30 verified Standard in black-empire)"
+   },
+   "cards": [
+    {
+     "id": "TLC_EVENT_402",
+     "count": 1
+    },
+    {
+     "id": "JAIL_446",
+     "count": 1
+    },
+    {
+     "id": "RLK_708",
+     "count": 2
+    },
+    {
+     "id": "CORE_RLK_062",
+     "count": 2
+    },
+    {
+     "id": "EDR_813",
+     "count": 2
+    },
+    {
+     "id": "TLC_436",
+     "count": 2
+    },
+    {
+     "id": "DINO_411",
+     "count": 2
+    },
+    {
+     "id": "END_004",
+     "count": 2
+    },
+    {
+     "id": "CATA_467",
+     "count": 2
+    },
+    {
+     "id": "CATA_469",
+     "count": 2
+    },
+    {
+     "id": "CATA_210",
+     "count": 2
+    },
+    {
+     "id": "CATA_161",
+     "count": 2
+    },
+    {
+     "id": "JAIL_444",
+     "count": 2
+    },
+    {
+     "id": "BE_571",
+     "count": 2
+    },
+    {
+     "id": "BE_207",
+     "count": 2
+    },
+    {
+     "id": "BE_EVENT_100",
+     "count": 2
+    }
+   ],
+   "sideboards": [],
+   "admissionNote": "Local black-empire meta import (validated 30/30 against OfflinePoolCatalog.xml); unmeasured by auto-golden gauntlet.",
+   "pilot": "auto"
+  },
+  {
+   "id": "npc-be-black-empire-spell-mage",
+   "version": 1,
+   "name": "Black Empire Spell Mage",
+   "class": "MAGE",
+   "hero": "HERO_08",
+   "origin": "candidate:black-empire-cn",
+   "admission": "admitted",
+   "tags": {
+    "archetype": "control",
+    "powerTier": 1,
+    "pilotDifficulty": 3,
+    "annoyance": 1,
+    "fun": 4,
+    "bands": [
+     "silver",
+     "legend"
+    ]
+   },
+   "source": {
+    "site": "ali213.net",
+    "url": "https://www.ali213.net/",
+    "accessed": "2026-12-30",
+    "deckCode": "AAECAaWgCAazhweIvgek2Qf/3wfY8Ae79gcM1rwHksQHrMYHk9oHhuAH+/UH/PUHifYHk/YH4fYHgIEIv4wIAAA=",
+    "changes": "exact decoded list (16 BE cards, all 30 verified Standard in black-empire)"
+   },
+   "cards": [
+    {
+     "id": "FIR_911",
+     "count": 1
+    },
+    {
+     "id": "CATA_458",
+     "count": 1
+    },
+    {
+     "id": "JAIL_319",
+     "count": 1
+    },
+    {
+     "id": "CORE_DAL_575",
+     "count": 1
+    },
+    {
+     "id": "BE_250",
+     "count": 1
+    },
+    {
+     "id": "BE_259",
+     "count": 1
+    },
+    {
+     "id": "CATA_452",
+     "count": 2
+    },
+    {
+     "id": "CATA_485",
+     "count": 2
+    },
+    {
+     "id": "CATA_489",
+     "count": 2
+    },
+    {
+     "id": "CORE_SW_108",
+     "count": 2
+    },
+    {
+     "id": "CORE_BAR_541",
+     "count": 2
+    },
+    {
+     "id": "BE_251",
+     "count": 2
+    },
+    {
+     "id": "BE_252",
+     "count": 2
+    },
+    {
+     "id": "BE_257",
+     "count": 2
+    },
+    {
+     "id": "BE_258",
+     "count": 2
+    },
+    {
+     "id": "BE_270",
+     "count": 2
+    },
+    {
+     "id": "BE_201",
+     "count": 2
+    },
+    {
+     "id": "BE_EVENT_101",
+     "count": 2
+    }
+   ],
+   "sideboards": [],
+   "admissionNote": "Local black-empire meta import (validated 30/30 against OfflinePoolCatalog.xml); unmeasured by auto-golden gauntlet.",
+   "pilot": "auto"
   }
  ],
  "_skipped": [

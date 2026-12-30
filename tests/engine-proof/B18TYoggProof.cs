@@ -22,6 +22,7 @@ internal static class B18TYoggProof
         Pinned_BoundedZeroCostLoop();
         Pinned_FullBoardMakesProgress();
         Pinned_HiddenInformationAndLethal();
+        Pinned_HiddenDrawDuringControl();
         Unpinned_YoggAscentDiscountedSpellCostBasis();
         Unpinned_AscentSeededHandOrder();
         Pinned_DomainCapacityAndSeededOrder();
@@ -191,6 +192,19 @@ internal static class B18TYoggProof
             Core2026Proof.Check(copy.HistoryFacts.Query.Plays().Count(f=>f.DbfId==Cards.FromId("TIME_042t").AssetId)==1,
                 "clone/snapshot preserves remaining one-action budget");
         });
+    }
+
+    private static void Pinned_HiddenDrawDuringControl()
+    {
+        var g = CthunRulesProof.Fixture();
+        var fair = FairBotState.Create(g, 1, 77, DeckStyle.Tempo);
+        var view = (Game)typeof(FairBotState).GetField("game", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(fair);
+        var owner = view.Player1;
+        PauseAtControlledTurn(view, owner, owner.Hero);
+        Core2026Proof.Check(owner.HandZone.Any(c => c is Unknown), "controlled turn drew a hidden card");
+        Core2026Proof.Check(!owner.Options().Any(t => t.Source is Unknown), "hidden draws are not playable actions");
+        AutonomousTurnRules.Run(view);
+        Core2026Proof.Check(view.CurrentPlayer == owner.Opponent, "hidden draws do not stall autonomous control");
     }
 
     private static void Pinned_HiddenInformationAndLethal()

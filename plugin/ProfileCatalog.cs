@@ -101,7 +101,7 @@ public static class ProfileCatalog
     internal static Action<string> FaultHook;
     public const int MaximumSlots = 20, UnlimitedGold = 999999;
     public const long UnlimitedDust = 999999;
-    public const string MetaId = "violet-hold", MetaLabel = "Violet Hold — September 2026";
+    public const string MetaId = "violet-hold", MetaLabel = "Reign of the Black Empire — October 2026";
     public const string BacklogTooltip = "Not done yet! In the backlog";
     internal const string LegacyId = "legacy";
     private const string DeletedFolder = ".deleted";

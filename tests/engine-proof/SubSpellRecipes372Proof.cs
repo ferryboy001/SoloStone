@@ -32,6 +32,7 @@ internal static class SubSpellRecipes372Proof
         CardDraws();
         BuffImpacts();
         DamageCues();
+        BlackEmpireSubstitutes();
         Console.WriteLine("PASS sub-spell recipes 37.2: every admitted key fires from its real block; four unfireable keys stay out");
     }
 
@@ -226,6 +227,81 @@ internal static class SubSpellRecipes372Proof
         var buffed = Summon(p, "HERO_11bpt");
         Play(g, p, "RLK_958", buffed);
         Cue(g, "RLK_958", DeathKnightBuffPrefab);
+    }
+
+    private static void BlackEmpireSubstitutes()
+    {
+        const string summon = "ReuseFX_Generic_OverrideSpawn_Hop_Super:0b5c0fba1e5808f4481267e5a53279bf";
+        const string spiritSummon = "ReuseFX_Shadow_OverrideSpawn_Spirit_Super:1f449f45670cf08458b162abb67ca423";
+        const string holySummon = "ReuseFX_Holy_Gold_OverrideSpawn:94302aa25c6d20f43a96ae47599d1df2";
+        const string draw = "ReuseFX_Generic_DrawAndHold_Purple_FriendlySide_Super:9d1d535697b02bd42ad1bcb52d8e3faf";
+        const string arcaneBuff = "ReuseFX_Arcane_BuffImpact_Shimmer_Super:a2e960b830e9d674a8ef16a644c6927f";
+        const string arcaneBolt = "ReuseFX_Arcane_Missile_PurpleLightning_Super_Simultaneous:a40e6c32f4253314db432d7808a092de";
+        const string dkCreate = "ReuseFX_Frost_DeathKnight_BuffImpact_CardDraw_Super:2084d102cd356b04ca792130b749cc21";
+
+        var g = New("BE_154");
+        Play(g, g.Player1, "BE_154");
+        Cue(g, "BE_154", draw);
+        g = New("BE_270");
+        Play(g, g.Player1, "BE_270");
+        Cue(g, "BE_270", draw);
+        foreach (string id in new[] { "BE_201", "BE_252", "BE_259" })
+        {
+            g = New(id);
+            ICharacter target = id == "BE_201" ? g.Player2.Hero : id == "BE_252" ? Summon(g.Player1, "CS2_182") : null;
+            Play(g, g.Player1, id, target);
+            Cue(g, id, summon);
+        }
+
+        // BE_251 (Cosmic Springs location activation -> Draw)
+        g = New("BE_251");
+        var springs = Play(g, g.Player1, "BE_251");
+        Verify(g.Process(new ActivateLocationTask(g.Player1, springs)), "BE_251 activation accepted");
+        Cue(g, "BE_251", draw);
+
+        // BE_EVENT_100 (draw minions) & BE_EVENT_101 (draw spells); both refresh mana so invoke PlayCardTask directly.
+        g = New("BE_EVENT_100");
+        Verify(g.Process(PlayCardTask.Any(g.Player1, Add(g.Player1, "BE_EVENT_100"))), "BE_EVENT_100 play accepted");
+        Cue(g, "BE_EVENT_100", draw);
+        g = New("BE_EVENT_101");
+        g.Player1.DeckZone.Add(Entity.FromCard(g.Player1, Cards.FromId("CS2_029")));
+        Verify(g.Process(PlayCardTask.Any(g.Player1, Add(g.Player1, "BE_EVENT_101"))), "BE_EVENT_101 play accepted");
+        Cue(g, "BE_EVENT_101", draw);
+
+        // BE_085 (Ritual of Summoning -> TRIGGER Summon after 2 turns)
+        g = New("BE_085");
+        Play(g, g.Player1, "BE_085");
+        End(g); End(g); End(g); End(g);
+        Cue(g, "BE_085", spiritSummon, BlockType.TRIGGER);
+
+        // BE_094 (Floating Lessons -> POWER BoardBuff)
+        g = New("BE_094");
+        var lessonTarget = Summon(g.Player1, "CS2_182");
+        Play(g, g.Player1, "BE_094", lessonTarget);
+        Cue(g, "BE_094", arcaneBuff);
+
+        // BE_146 (Oathbinder's Aura -> TRIGGER Summon on Holy spell cast)
+        g = New("BE_146");
+        Play(g, g.Player1, "BE_146");
+        Play(g, g.Player1, "CORE_CS2_093");
+        Cue(g, "BE_146", holySummon, BlockType.TRIGGER);
+
+        // BE_183 (Halls of Origination -> POWER Damage)
+        g = New("BE_183");
+        Play(g, g.Player1, "BE_183");
+        Cue(g, "BE_183", arcaneBolt);
+
+        // BE_221 (Elder Word: Foresight -> POWER Draw)
+        g = New("BE_221");
+        Play(g, g.Player1, "BE_221");
+        Cue(g, "BE_221", draw);
+
+        // BE_298 (Scion of Insight -> POWER Create after Discover)
+        g = New("BE_298");
+        Play(g, g.Player1, "BE_298");
+        Verify(g.Player1.Choice != null, "BE_298 waits for rune Discover");
+        PlayerDecisionProof.Answer(g, g.Player1.Choice.Choices[0]);
+        Cue(g, "BE_298", dkCreate);
     }
 
     private static void DamageCues()

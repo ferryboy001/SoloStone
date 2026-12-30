@@ -55,6 +55,9 @@ static partial class Program
                 if(word==null || (LabelAllowed.TryGetValue(source.Key,out var allowed) && allowed.ContainsKey(literal))) continue;
                 int lineStart=text.LastIndexOf('\n',Math.Max(0,match.Index-1))+1, lineEnd=text.IndexOf('\n',match.Index);
                 string before=text.Substring(lineStart,match.Index-lineStart), line=text.Substring(lineStart,(lineEnd<0?text.Length:lineEnd)-lineStart);
+                // The first literal of a zhCN translation pair is lookup input. Still inspect values and UI calls.
+                if(source.Key=="NativeFullZhCN.cs" && before.TrimEnd().EndsWith("{",StringComparison.Ordinal)
+                    && Regex.IsMatch(line.Substring(before.Length+match.Length), @"^,\s*""[\u4e00-\u9fff]")) continue;
                 if(LabelFallback.IsMatch(before) || LabelNotALabel.IsMatch(line)) continue;
                 // A named English constant counts when a NativeStrings call uses that constant (its own class's) as the fallback.
                 var named=LabelAssigned.Match(before);
@@ -88,6 +91,7 @@ static partial class Program
         Directory.CreateDirectory(fake);
         File.WriteAllText(Path.Combine(fake,"Bad.cs"),"class A { void F(UIBButton close) { close.SetText(\"CLOSE\"); } }\n");
         File.WriteAllText(Path.Combine(fake,"Good.cs"),"class B { const string CloseLabel = \"CLOSE\"; void F(UIBButton c) { c.SetText(NativeStrings.Get(\"GLOBAL_BUTTON_CLOSE\", CloseLabel)); if (screen == \"Shop\") { } } }\n");
+        File.WriteAllText(Path.Combine(fake,"NativeFullZhCN.cs"),"class C { string[][] t = { new[] { \"Shop\", \"商店\" } }; }");
         var bad=HardcodedLabels(fake);
         Check(bad.Count==1 && bad[0].StartsWith("plugin/Bad.cs:1 \"CLOSE\""),"a bare button word is found with its file and line");
 

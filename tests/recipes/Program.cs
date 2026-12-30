@@ -397,9 +397,9 @@ var token = Legal("HERO_08");
 token.Cards[29] = new RecipeCard { Id = "CS2_101t", Count = 1 };
 Check(library.Validate(token).Any(e => e.Contains("Not a collectible deck card: CS2_101t")), "token rejected as a non-collectible deck card");
 
-var inactive = Legal("HERO_08", "BE_258");
-Invalid(inactive, "BE expansion outside active meta");
-Reject(() => library.BuildDeck(inactive, _ => 99), "inactive expansion cannot build");
+var blackEmpire = Legal("HERO_08", "BE_258");
+Check(library.Validate(blackEmpire).Count == 0 && library.BuildDeck(blackEmpire, _ => 99).Deck.CardIds.Contains("BE_258"),
+    "active BE expansion can build");
 var twenty = Legal("HERO_09", "JAIL_430");
 twenty.Cards = LocalDecks.Get("test-standard-azalina-priest").CardIds.GroupBy(id => id)
     .Select(group => new RecipeCard { Id = group.Key, Count = group.Count() }).ToList();
@@ -426,8 +426,9 @@ var sideBuild = library.BuildDeck(side, _ => 0);
 Check(sideBuild.CardIds.Count == 30 && sideBuild.Sideboards[DeckbuildingRules.Beatrix].Single() == selection.Id, "build preserves sideboards separately");
 Check(sideBuild.Copies.Single(c => c.Id == selection.Id).Needed == 1 && sideBuild.Copies.Single(c => c.Id == selection.Id).Missing == 1, "sideboard missing included");
 Check(library.MissingCopies(side, _ => 0).Total == 31 && library.MissingCopies(side, _ => 1).Total == 0, "sideboard included in missing total");
-var inactiveSelection = StandardSets.CollectibleIds.Select(Cards.FromId).First(c => !LocalCardCatalog.InActiveMeta(c)
-    && DeckbuildingRules.Eligible(DeckbuildingRules.Beatrix, c, FormatType.FT_STANDARD));
+var inactiveSelection = Cards.All.First(c => !LocalCardCatalog.IsStandard(c)
+    && DeckbuildingRules.Eligible(DeckbuildingRules.Beatrix, c, FormatType.FT_WILD)
+    && !DeckbuildingRules.Eligible(DeckbuildingRules.Beatrix, c, FormatType.FT_STANDARD));
 side.Sideboards[0].Cards[0].Id = inactiveSelection.Id;
 Invalid(side, "inactive sideboard selection");
 Reject(() => library.BuildDeck(side, _ => 99), "inactive sideboard cannot build");

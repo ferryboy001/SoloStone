@@ -123,10 +123,35 @@ internal static class MatchOverlay
     private static readonly Action<object> SkinFontSetter = font => { SkinFontSetArgs[0] = font; SkinFontSet.Invoke(activeFontSkin, SkinFontSetArgs); SkinFontSetArgs[0] = null; };
     private static PropertyInfo fontDynamic;
     private static readonly OverlayFontState fontState = new OverlayFontState();
-    private static bool CanSwapSkinFont => SkinFontGet != null && SkinFontSet != null && BarClock != null;
+    private static bool CanSwapSkinFont => SkinFontGet != null && SkinFontSet != null;
+#if SOLOSTONE_MACOS
+    private static bool triedChineseFont;
+    private static object chineseFont;
+
+    private static object ChineseFont()
+    {
+        if (triedChineseFont) return chineseFont;
+        triedChineseFont = true;
+        try
+        {
+            var type = SkinFontGet.ReturnType;
+            var create = type.GetMethod("CreateDynamicFontFromOSFont", new[] { typeof(string), typeof(int) });
+            var has = type.GetMethod("HasCharacter", new[] { typeof(char) });
+            var font = create?.Invoke(null, new object[] { "PingFang SC", 20 });
+            if (IsLiveUnityObject(font) && IsDynamicFont(font) && Equals(has?.Invoke(font, new object[] { '炉' }), true))
+                chineseFont = font;
+        }
+        catch (Exception error) { log?.LogWarning("IMGUI Chinese font fallback: " + error.GetType().Name); }
+        return chineseFont;
+    }
+#endif
 
     private static object FetchClientFont()
     {
+#if SOLOSTONE_MACOS
+        if (LocalNativeText.ClientLocale() == "zhCN" && IsLiveUnityObject(ChineseFont())) return chineseFont;
+#endif
+        if (BarClock == null) return null;
         var bar = BnetBar.Get();
         var clock = bar == null ? null : BarClock.GetValue(bar) as Component;
         return ProfileFormKit.Font(clock);

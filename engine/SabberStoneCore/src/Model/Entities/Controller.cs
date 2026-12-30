@@ -456,6 +456,8 @@ namespace SabberStoneCore.Model.Entities
 			var handSpan = HandZone.GetSpan();
 			for (int i = 0; i < handSpan.Length; i++)
 			{
+                // A fair simulation can draw a hidden placeholder during Yogg's automatic turn.
+                if (handSpan[i] is Unknown) continue;
                 if (ForgeCardTask.IsValid(this, handSpan[i]))
                     allOptions.Add(ForgeCardTask.Any(this, handSpan[i]));
                 if (PrepareCardTask.IsValid(this, handSpan[i]))

@@ -33,7 +33,7 @@ partial class NativeBundleHarness
         {
             global::GameStrings.Translations["GLOBAL_STANDARD"] = "[xx] Standard";
             global::GameStrings.Translations["GLOBAL_WILD"] = "[xx] Wild";
-            global::GameStrings.Translations["GLUE_BOX_PACKS"] = "[xx] Packs";
+            global::GameStrings.Translations["GLUE_SHOP_SECTION_HEADER_TIERC"] = "[xx] Packs";
             var localized = BuildSections();
             check(localized.Select(s => s.InternalName).SequenceEqual(englishSections.Select(s => s.InternalName)), "localization preserves shop section ids and order");
             check(localized.Single(s => s.InternalName == NativeShopTabs.Standard).Label == "[xx] Standard"

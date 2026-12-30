@@ -1967,7 +1967,7 @@ internal static class NativeShop
         };
         var shopRecipes = LocalShop.Default.Recipes; // One clone of the library per catalogue build.
         var groups = new[] { Tuple.Create("meta", "Meta"), Tuple.Create("fan", "Fan favourite") };
-        string packsLabel = NativeStrings.Get("GLUE_BOX_PACKS", "Packs");
+        string packsLabel = NativeStrings.Get("GLUE_SHOP_SECTION_HEADER_TIERC", "Packs");
         // Standard: Standard/expansion packs + Standard decks grouped by playstyle (Aggro, Tempo, Midrange, Control, Combo).
         category(NativeShopTabs.Standard, NativeStrings.Get("GLOBAL_STANDARD", "Standard"), NativeShopTabs.Icon(NativeShopTabs.Standard));
         begin("standard_packs", packsLabel);

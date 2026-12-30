@@ -1097,7 +1097,9 @@ internal static partial class NativeUIProbe
             // Standard only weakens the native editor's refusal (the save still refuses it at Play), so it is logged.
             if (owned.TryGetValue(id, out int count) && count > 0 && engineStandard && (!inStandard || nativeWildCard))
                 missingOwned.Add(id + " set=" + set + " standard");
-            else if (count > 0 && !engineStandard && !LocalDecks.IsLegalClassicCard(id) && (!inWild || inStandard || !nativeWildCard))
+            // Base hero portraits are selectable in both formats and never occupy deck slots.
+            else if (count > 0 && !engineStandard && !LocalDecks.PlayerHeroes.Contains(id)
+                && !LocalDecks.IsLegalClassicCard(id) && (!inWild || inStandard || !nativeWildCard))
                 log.LogWarning("NATIVE_FORMAT_WILD_MISMATCH id=" + id + " set=" + set + " inWild=" + inWild + " inStandard=" + inStandard + " nativeWild=" + nativeWildCard);
         }
         audit.Add("#displayableSets\t" + string.Join(",", displayable.Select(set => (int)set + ":" + set)));

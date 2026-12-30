@@ -165,6 +165,8 @@ namespace SabberStoneCore.Actions
         {
             var donor = stack.Playables?.LastOrDefault()?.Card;
             if (stack.Number <= 0 || donor == null) return Array.Empty<Card>();
+            // Fair search masks a body held in SETASIDE until the next choice is revealed.
+            if (game.IdEntityDic[stack.Number] is Unknown) return Array.Empty<Card>();
             var body = game.IdEntityDic[stack.Number].Card;
             var result = new List<Card>();
             if (Changes(body, donor, true)) result.Add(Card.CreateAssembledCard(body, donor, body));

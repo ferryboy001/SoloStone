@@ -585,6 +585,14 @@ internal static class ClassicHof24AdmissionProof
                 505, 6
             ),
             (
+                "Rogue+Preparation vs Druid+Claw (s508)",
+                CardClass.ROGUE,
+                Enumerable.Repeat("EX1_145", 10).Concat(Enumerable.Repeat("EX1_124", 10)).Concat(Enumerable.Repeat("EX1_134", 6)).ToArray(),
+                CardClass.DRUID,
+                Enumerable.Repeat("EX1_165", 14).Concat(Enumerable.Repeat("NEW1_008", 6)).ToArray(),
+                508, 4
+            ),
+            (
                 "Warlock+VoidTerror vs Shaman+Overload (s606)",
                 CardClass.WARLOCK,
                 Enumerable.Repeat("EX1_304", 14).Concat(Enumerable.Repeat("EX1_319", 10)).Concat(Enumerable.Repeat("EX1_181", 6)).ToArray(),

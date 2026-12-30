@@ -437,6 +437,7 @@ internal static class KrakenOgProof
         for (int seed = 1; seed <= 3; seed++)
         {
             var game = CreateGame(seed);
+            KnownMetaProofFixture.UseVioletHold(game); // Preserve the original three random spells before Shudderwock.
             var p = game.Player1;
             for (int i = 0; i < 3; i++) Play(game, p, "GAME_005"); // 3 friendly spells cast
             Core2026Proof.Check(p.NumSpellsPlayedThisGame == 3, "3 friendly spells counted for Yogg");

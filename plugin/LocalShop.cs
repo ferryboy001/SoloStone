@@ -1483,7 +1483,7 @@ public sealed partial class LocalProfile
         if (p.LegacyUnopenedPacks != 0 || p.UnopenedPacks == null || p.UnopenedPacks.Any(row => row == null || !FairPackRules.KnownStoredType(row.PackType)
                 || row.Count < 0 || row.Count > 1000000) || p.UnopenedPacks.Sum(row => (long)row.Count) > 1000000
             || p.UnopenedPacks.Select(row => row.PackType).Distinct().Count() != p.UnopenedPacks.Count
-            || p.PackCounters == null || p.PackCounters.Count(row => row?.PackType != FairPackRules.Classic && !FairPackRules.IsWildPackType(row?.PackType)) != FairPackRules.PackTypes.Count(type => type != FairPackRules.Classic && !FairPackRules.IsWildPackType(type)) + 1
+            || p.PackCounters == null || p.PackCounters.Count(row => !FairPackRules.OptionalCounter(row?.PackType)) != FairPackRules.PackTypes.Count(type => !FairPackRules.OptionalCounter(type)) + 1
             || p.PackCounters.Any(row => row == null || !FairPackRules.KnownStoredType(row.PackType))
             || p.PackCounters.Select(row => row.PackType).Distinct().Count() != p.PackCounters.Count)
             throw new InvalidOperationException("Invalid typed pack ledger.");

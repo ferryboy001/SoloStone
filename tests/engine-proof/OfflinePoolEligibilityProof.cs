@@ -8,7 +8,7 @@ using SabberStoneCore.Model;
 internal static class OfflinePoolEligibilityProof
 {
     private static void Check(bool value, string message) => Core2026Proof.Check(value, "offline pool eligibility: " + message);
-    private static XDocument Catalog() => XDocument.Load("engine/SabberStoneCore/resources/Data/OfflinePoolCatalog.xml");
+    private static XDocument Catalog() => KnownMetaProofFixture.CatalogFor("violet-hold");
     private static void Reject(Action action, string message)
     {
         try { action(); }
@@ -58,7 +58,11 @@ internal static class OfflinePoolEligibilityProof
         var random = (Util.DeepCloneableRandom)typeof(Game).GetProperty("Random", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(game);
         var before = random.CaptureState();
         var legacy = Cards.AllWild.ToArray();
-        var policy = OfflinePoolPolicy.Load();
+        var live = OfflinePoolPolicy.Load();
+        Check(live.ActiveMetaId == "black-empire" && live.NewestSet == "BE", "live Black Empire meta");
+        live.ValidateRegistration();
+        AllMemberMetadata(live);
+        var policy = OfflinePoolPolicy.Parse(Catalog());
         policy.ValidateRegistration();
         AllMemberMetadata(policy);
         Check(random.CaptureState().Equals(before) && legacy.SequenceEqual(Cards.AllWild), "load/validate consumes no RNG or changes legacy pools");
@@ -157,12 +161,13 @@ internal static class OfflinePoolEligibilityProof
             && blackEmpire.BuildManifest().Standard.Any(m => m.Set == "BE")
             && blackEmpire.BuildManifest().Hash != policy.BuildManifest().Hash, "meta switch restores BE membership and changes hash");
         var blackManifest = blackEmpire.BuildManifest();
+        Check(blackManifest.Hash == live.BuildManifest().Hash, "live manifest matches Black Empire membership");
         Check(OfflineCardPools.Candidates(blackManifest, CardClass.MAGE,
                 OfflinePoolPolicy.StandardPackFilter(Rarity.COMMON, blackManifest), 0).Any(c => c.Id.StartsWith("BE_"))
             && !OfflineCardPools.Candidates(policy.BuildManifest(), CardClass.MAGE,
-                OfflinePoolPolicy.StandardPackFilter(Rarity.COMMON), 0).Any(c => c.Id.StartsWith("BE_")),
+                OfflinePoolPolicy.StandardPackFilter(Rarity.COMMON, policy.BuildManifest()), 0).Any(c => c.Id.StartsWith("BE_")),
             "generated packs use their game's pinned meta, including historical replays");
-        Console.WriteLine("LIVE pool manifest hash: " + policy.BuildManifest().Hash);
+        Console.WriteLine("LIVE pool manifest hash: " + live.BuildManifest().Hash);
         Console.WriteLine($"PASS offline pool eligibility: {policy.Members.Count} members; export overrides, identity, executed proof, registration, strict corpus, transitive closure, immutable catalog, no RNG/legacy mutation");
     }
 }

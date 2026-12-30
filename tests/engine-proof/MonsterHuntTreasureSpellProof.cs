@@ -176,8 +176,10 @@ internal static partial class MonsterHuntHeroesProof
         PlayCard(game, toki, spell);
         var classes = new[] { CardClass.DRUID, CardClass.HUNTER, CardClass.MAGE, CardClass.PALADIN, CardClass.PRIEST,
             CardClass.ROGUE, CardClass.SHAMAN, CardClass.WARLOCK, CardClass.WARRIOR };
-        Check(toki.HandZone.All(c => c is Spell) && toki.HandZone.Select(c => c.Card.Class).ToHashSet().SetEquals(classes) &&
-            toki.HandZone.Count == 9, "Enhance-a-matic supplies one spell for each of the nine Witchwood classes");
+        // A Shattered spell enters as two halves. Count the generated parent once.
+        var rolls = toki.HandZone.Select(c => c.Card.Shatter?.ParentId ?? c.Card.Id).Distinct().Select(Cards.FromId).ToArray();
+        Check(toki.HandZone.All(c => c is Spell) && rolls.Select(c => c.Class).ToHashSet().SetEquals(classes) &&
+            rolls.Length == 9, "Enhance-a-matic supplies one spell for each of the nine Witchwood classes");
         var echo = HeroFight("GILA_900h", p1Hand: new[] { "GILA_904" }, p2Board: new[] { "GILA_601", "CS2_182", "CS2_200" });
         toki = echo.Player1;
         for (int i = 0; i < 2; i++)

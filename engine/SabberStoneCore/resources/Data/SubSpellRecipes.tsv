@@ -218,6 +218,22 @@ BE_223	POWER	Damage	ReuseFX_Shadow_Missile_Beam_Small_Super_WithIdle:bb238d67769
 BE_258	POWER	Damage	ReuseFX_Arcane_Missile_PurpleLightning_Super_Simultaneous:a40e6c32f4253314db432d7808a092de	Resolved	0	0	0	-1	Hero	0
 BE_557e2	TRIGGER	Summon	BE_557_Setesh_OverrideSpawn_Super:55424eb5b13b9074e997bcf3293d796d	None	0	0	0	-1	Hero	1
 BE_703	TRIGGER	Draw	BE_703_FAB_SpawnToHand_Super:a3e243ad62663344aa872b1549bca26b	None	0	0	217	-1	None	1
+# Generic substitutes from EDR_572 (draw) and JAIL_200 (summon), pending retail traces.
+BE_154	POWER	Draw	ReuseFX_Generic_DrawAndHold_Purple_FriendlySide_Super:9d1d535697b02bd42ad1bcb52d8e3faf	None	0	0	0	-1	Hero	0
+BE_270	POWER	Draw	ReuseFX_Generic_DrawAndHold_Purple_FriendlySide_Super:9d1d535697b02bd42ad1bcb52d8e3faf	None	0	0	0	-1	Hero	0
+BE_201	POWER	Summon	ReuseFX_Generic_OverrideSpawn_Hop_Super:0b5c0fba1e5808f4481267e5a53279bf	None	0	0	0	-1	None	0
+BE_252	POWER	Summon	ReuseFX_Generic_OverrideSpawn_Hop_Super:0b5c0fba1e5808f4481267e5a53279bf	None	0	0	0	-1	None	0
+BE_259	POWER	Summon	ReuseFX_Generic_OverrideSpawn_Hop_Super:0b5c0fba1e5808f4481267e5a53279bf	None	0	0	0	-1	None	0
+# Generic BE high-frequency substitutes (reusing verified ReuseFX prefabs), pending retail traces.
+BE_251	POWER	Draw	ReuseFX_Generic_DrawAndHold_Purple_FriendlySide_Super:9d1d535697b02bd42ad1bcb52d8e3faf	None	0	0	0	-1	Hero	0
+BE_EVENT_100	POWER	Draw	ReuseFX_Generic_DrawAndHold_Purple_FriendlySide_Super:9d1d535697b02bd42ad1bcb52d8e3faf	None	0	0	0	-1	Hero	0
+BE_EVENT_101	POWER	Draw	ReuseFX_Generic_DrawAndHold_Purple_FriendlySide_Super:9d1d535697b02bd42ad1bcb52d8e3faf	None	0	0	0	-1	Hero	0
+BE_085	TRIGGER	Summon	ReuseFX_Shadow_OverrideSpawn_Spirit_Super:1f449f45670cf08458b162abb67ca423	None	0	0	0	-1	None	0
+BE_094	POWER	BoardBuff	ReuseFX_Arcane_BuffImpact_Shimmer_Super:a2e960b830e9d674a8ef16a644c6927f	Resolved	0	0	0	-1	Effect	0
+BE_146	TRIGGER	Summon	ReuseFX_Holy_Gold_OverrideSpawn:94302aa25c6d20f43a96ae47599d1df2	None	0	0	0	-1	None	0
+BE_183	POWER	Damage	ReuseFX_Arcane_Missile_PurpleLightning_Super_Simultaneous:a40e6c32f4253314db432d7808a092de	Resolved	0	0	0	-1	Hero	0
+BE_221	POWER	Draw	ReuseFX_Generic_DrawAndHold_Purple_FriendlySide_Super:9d1d535697b02bd42ad1bcb52d8e3faf	None	0	0	0	-1	Hero	0
+BE_298	POWER	Create	ReuseFX_Frost_DeathKnight_BuffImpact_CardDraw_Super:2084d102cd356b04ca792130b749cc21	None	0	0	0	-1	Hero	0
 CAP_004	TRIGGER	Draw	OGFX_NatPagle_AE_FX_Dark:e37d0537879b5d146a8a3fe5136cd994	None	0	0	217	-1	Dying	0
 CATA_134	POWER	Summon	ReuseFX_Nature_OverrideSpawn_Treant_Super:f6fe5e797ddbe48428977b2e5044ea6c	None	0	0	0	-1	None	0
 CATA_140	POWER	Create	CATAFX_MerithraoftheDream_SpawntoHand:c0087a4a5da5080458cf61c594d14159	None	0	0	0	-1	Effect	0

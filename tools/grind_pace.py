@@ -353,6 +353,8 @@ def definitions_from_facts(root, manifest, meta, core):
     # The card file is <meta>-<date>.json; the <meta>-<date>.<locale>.json files beside it hold only translated text.
     files = sorted(f for f in (root / "facts").glob(meta["id"] + "-*.json") if f.name.count(".") == 1)
     if not files:
+        files = sorted(f for f in (root / "facts").glob("*.json") if f.name.count(".") == 1)
+    if not files:
         raise ValueError("No card file in facts/ for meta " + meta["id"])
     facts = json.loads(files[-1].read_text())
     rows = {}

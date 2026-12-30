@@ -144,14 +144,14 @@ static class Program
         var types = new[] { "STANDARD" }.Concat(manifest.RootElement.GetProperty("knownSets").EnumerateArray()
             .Select(s => s.GetString()!).Where(active.Contains)).ToArray();
         Check(WithInstalledPacks(types).SequenceEqual(FairPackRules.PackTypes), "Active types in policy order");
-        Check(types.SequenceEqual(new[] { "STANDARD" }.Concat(PreBE)) && policy.ActiveMetaId == "violet-hold",
-            "Real pool selects STANDARD plus five pre-BE expansion sets");
+        Check(types.SequenceEqual(new[] { "STANDARD" }.Concat(PreBE).Append("BE")) && policy.ActiveMetaId == "black-empire",
+            "Real pool selects STANDARD plus six expansion sets including BE");
         Check(types.All(t => FairPackRules.NativeBoosterId(t) == manifest.RootElement.GetProperty("boosters").GetProperty(t).GetInt32()), "Native pack art IDs");
-        const string canonicalMeta = "violet-hold\nEMERALD_DREAM,THE_LOST_CITY,TIME_TRAVEL,CATACLYSM,ESCAPEFROM_VIOLET_HOLD\nESCAPEFROM_VIOLET_HOLD\n";
+        const string canonicalMeta = "black-empire\nEMERALD_DREAM,THE_LOST_CITY,TIME_TRAVEL,CATACLYSM,ESCAPEFROM_VIOLET_HOLD,BE\nBE\n";
         Check(FairPackRules.MetaHash == Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(canonicalMeta))).ToLowerInvariant(),
             "Meta hash pins canonical active meta");
         Check(FairPackRules.IsKnown("LEGACY") && !FairPackRules.PackTypes.Contains("LEGACY") && FairPackRules.NativeBoosterId("LEGACY") == 23, "Legacy only routed");
-        Check(FairPackRules.NewestSet == policy.NewestSet && FairPackRules.NewestSet == "ESCAPEFROM_VIOLET_HOLD", "Newest reward set comes from real pool");
+        Check(FairPackRules.NewestSet == policy.NewestSet && FairPackRules.NewestSet == "BE", "Newest reward set comes from real pool");
         Check(!FairPackRules.IsKnown(null) && !FairPackRules.IsKnown("standard"), "Exact type identity");
         Check(FairPackRules.WildExpansionPackTypes.SequenceEqual(new[] {
             "SPACE", "ISLAND_VACATION", "WONDERS", "WHIZBANGS_WORKSHOP", "WILD_WEST", "TITANS",
@@ -257,7 +257,7 @@ static class Program
         Check(be.Eligible("STANDARD", 1).Select(c => c.Id).Except(union).Order()
             .SequenceEqual(be.Eligible("BE", 1).Select(c => c.Id)), "Only BE cards added to Standard");
         Check(pre.MetaHash != be.MetaHash, "Meta hashes distinguish active pools");
-        Check(pre.MetaHash == FairPackRules.MetaHash && pre.MetaHash == FairPackRules.LoadCatalogue("violet-hold", PreBE, "ESCAPEFROM_VIOLET_HOLD").MetaHash,
+        Check(be.MetaHash == FairPackRules.MetaHash && pre.MetaHash == FairPackRules.LoadCatalogue("violet-hold", PreBE, "ESCAPEFROM_VIOLET_HOLD").MetaHash,
             "Canonical hash ignores input set order and CORE");
         Check(pre.MetaHash != FairPackRules.LoadCatalogue("other-id", PreBE, "ESCAPEFROM_VIOLET_HOLD").MetaHash, "Meta hash includes id");
         var earlierNewest = FairPackRules.LoadCatalogue("violet-hold", PreBE, "EMERALD_DREAM");

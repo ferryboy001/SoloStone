@@ -154,6 +154,7 @@ internal static class EvCardsProof
     }
     private static void Unpinned_SummonEvolve(Game g,Controller p,string id)
     {
+        KnownMetaProofFixture.UseVioletHold(g); // The seven-pick vector excludes extra summons from Khadgar.
         var old=Summon(p,"CS2_182");int oldId=old.Id;
 
         var source=Add(p,id);var rng=g.Random.Clone();

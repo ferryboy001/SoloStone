@@ -631,7 +631,8 @@ internal static class WildY0bM3CProof
                 Play(g, p, Frostbolt, foe);
                 Check(p.HandZone.Count == 1, "iteration " + i + " hand: " + p.HandZone.Count);
                 var c = p.HandZone.Single();
-                Check(Cards.RandomPool(g, PoolDestination.Hand).ClassOnly(CardClass.HUNTER).Contains(c.Card) && c.Card.Collectible, "a collectible Hunter card: " + c.Card.Id);
+                Check(Cards.RandomPool(g, PoolDestination.Hand).ClassOnly(CardClass.HUNTER)
+                    .Any(card => card.Collectible && RankedSpellRules.ResolveForMana(p, card) == c.Card), "a collectible Hunter card: " + c.Card.Id);
                 ids.Add(c.Card.Id); types.Add(c.Card.Type);
                 End(g); End(g);
             }

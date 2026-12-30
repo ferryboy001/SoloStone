@@ -111,7 +111,7 @@ internal static class LocalUiTextChecks
                 && SaveMenuText.Unavailable("options unreadable").Contains("无法读取设置文件"), "localized unavailable rows");
             check(SaveMenuText.Notice("save-missing", name, false, "", "").Contains("存档文件缺失")
                 && SaveMenuText.Notice("save-missing", name, true, "", "").Contains("移除"), "missing and removed saves are distinct");
-            check(LocalUiText.Get("options.solostone", "") == "SoloStone 设置" && LocalUiText.Get("options.tracker", "") == "记牌器设置"
+            check(LocalUiText.Get("options.solostone", "") == "SoloStone 选项" && LocalUiText.Get("options.tracker", "") == "记牌器选项"
                 && LocalUiText.Get("options.deck-inference", "").Contains("\n") && LocalUiText.Get("options.countdown", "").Contains("\n"),
                 "Chinese options titles and two-line labels");
             check(LocalUiText.Format("options.pace", "", LocalUiText.Get("pace.name.standard-2x", "")) == "成长速度：标准"
@@ -122,10 +122,10 @@ internal static class LocalUiTextChecks
             check(LocalUiText.Get("options.tracker.enable-all", "") == "全部开启" && LocalUiText.Get("options.tracker.disable-all", "") == "全部关闭",
                 "Chinese tracker master switch");
             string help = LocalUiText.Format("help.body", "", "invite");
-            check(LocalUiText.Get("credits.button", "") == "致谢" && NativeReportText.BarTooltip.Contains("Discord")
+            check(LocalUiText.Get("credits.button", "") == "制作人员" && NativeReportText.BarTooltip.Contains("Discord")
                 && help.Contains("Discord：invite\n\n")
                 && help.StartsWith("SoloStone 是由社区推动的免费项目（github.com/KeyStarr/SoloStone）")
-                && help.Contains("应要求退款。\n\n<b>构筑对战</b>") && help.Contains("暴雪知识产权声明与贡献者见「致谢」"),
+                && help.Contains("应要求退款。\n\n<b>构筑对战</b>") && help.Contains("暴雪知识产权声明与贡献者见「制作人员」"),
                 "Chinese Help starts with the refund notice, points to Credits for Blizzard IP, and preserves the supplied invite");
             check(LocalUiText.Get("future.key", "fallback") == "fallback", "unknown key fallback");
             foreach (var id in new[] { "xxXX", null, "enUS" })
@@ -458,13 +458,13 @@ internal static class LocalUiTextChecks
         check(english.GetValueOrDefault("help.button") == "About" && NativeHelpText.ButtonLabel == "About"
             && chinese.GetValueOrDefault("help.button") == "关于",
             "HUB About button label is localized in enUS and zhCN");
-        check(english.GetValueOrDefault("credits.button") == "Credits" && chinese.GetValueOrDefault("credits.button") == "致谢",
+        check(english.GetValueOrDefault("credits.button") == "Credits" && chinese.GetValueOrDefault("credits.button") == "制作人员",
             "Credits button label is localized in enUS and zhCN");
         check(english.GetValueOrDefault("credits.intro.title") == NativeCreditsText.Pages[0].Role
             && english.GetValueOrDefault("credits.intro.body") == NativeCreditsText.Pages[0].Body,
             "English Credits intro resource matches native fallback");
         string chineseIntro = chinese.GetValueOrDefault("credits.intro.body") ?? "";
-        check(chinese.GetValueOrDefault("credits.intro.title") == "致谢"
+        check(chinese.GetValueOrDefault("credits.intro.title") == "制作人员"
             && chineseIntro.Contains("暴雪娱乐", StringComparison.Ordinal)
             && chineseIntro.Contains("与暴雪娱乐无关", StringComparison.Ordinal)
             && chineseIntro.Contains("离线", StringComparison.Ordinal),
@@ -519,7 +519,7 @@ internal static class LocalUiTextChecks
                 check(pageSnap.Elements.All(e => e.Denied == null), "TestControl allows Credits dialog buttons without exemption on page " + i);
             }
         }
-        check(NativeCreditsText.PageHeader(0, "致谢") == "致谢 (1/7)", "Credits header supports localized role title");
+        check(NativeCreditsText.PageHeader(0, "制作人员") == "制作人员 (1/7)", "Credits header supports localized role title");
         var hubSnap = new UiSnapshot();
         hubSnap.Elements.Add(new UiElement { Id = NativeReportText.HomeButtonId, Type = "UIBButton", Label = NativeReportText.MenuLabel });
         UiRules.Finish(hubSnap);

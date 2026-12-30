@@ -11,6 +11,7 @@ internal static class B14F1EmeraldDreamProof
     private static void HarbingerOfTheBlighted(Game g, Controller p, string id)
     {
         SeededSummons(id);
+        KnownMetaProofFixture.UseVioletHold(g); // The original two-summon seed avoids Khadgar doubling the second summon.
         var body=(Minion)Play(g,p,id);Core2026Proof.Check(p.BoardZone.Count==1,"ordinary play does not summon");
         Generic.ReturnToHandBlock(p,body);g.DeathProcessingAndAuraUpdate();
         Core2026Proof.Check(body.Zone==p.HandZone && p.BoardZone.Count==2 && p.BoardZone.All(m=>m.Card.Cost==2),"battlefield bounce summons two 2-Cost minions");

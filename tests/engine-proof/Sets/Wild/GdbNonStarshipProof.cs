@@ -1322,7 +1322,14 @@ internal static class GdbNonStarshipProof
             Check(g.Player1.DeckZone.Count == 0, "R2: Velen replayed Cosmonaut DecisionBattlecryTask and drew deck spell");
             Check(g.Player1.HandZone.Count == 2, $"R2: Velen replayed both Cosmonaut & Hataaru (hand={g.Player1.HandZone.Count})");
             Check(g.Player1.HandZone.Any(p => p.Card.Id == "CS2_029" && p.Cost == 0), "R2: Cosmonaut replay discounted drawn Fireball to 0");
-            Check(g.Player1.HandZone.Any(p => p is Spell && p.Cost == Math.Max(0, p.Card.Cost - 1)), "R2: Hataaru replay added discounted discovered spell");
+            var discovered = g.Player1.HandZone.Single(p => p.Card.Id != "CS2_029");
+            if (discovered.Card.Id == "TLC_365")
+            {
+                Check(discovered.Cost == 0, "Storage Scuffle is free on the Discover turn");
+                Check(g.Process(EndTurnTask.Any(g.Player1)) && g.Process(EndTurnTask.Any(g.Player2)), "reach next turn");
+            }
+            Check(discovered is Spell && discovered.Cost == Math.Max(0, discovered.Card.Cost - 1),
+                "R2: Hataaru replay added discounted discovered spell");
         }
 
         // 3 & 5. Kil'jaeden (GDB_145): refills empty deck before Fatigue (Azari) AND only buffs portal-generated Demons

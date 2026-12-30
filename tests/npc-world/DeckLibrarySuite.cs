@@ -10,7 +10,7 @@ internal static class DeckLibrarySuite
     internal static void Run()
     {
         var library = NpcDeckLibrary.Parse(Program.Data("decks-v1.json"));
-        Program.Require(library.ActiveMeta == "violet-hold", "decks-v1 activeMeta");
+        Program.Require(library.ActiveMeta == "black-empire", "decks-v1 activeMeta");
         var problems = library.Validate();
         Program.Require(problems.Count == 0, "decks-v1 Validate: " + string.Join("; ", problems.Take(5)));
         Program.Require(library.Decks.All(d => d.Tags.MinBand <= d.Tags.MaxBand), "bands ordered");
@@ -130,10 +130,11 @@ internal static class DeckLibrarySuite
     }
     private static void Playable(NpcDeckEntry entry)
     {
+        bool beActive = SabberStoneCore.Model.OfflinePoolPolicy.Load().Sets.Contains("BE");
         foreach (var id in new[] { "BE_036", "BE_EVENT_100", "BE_EVENT_101", "BE_EVENT_102" })
-            Program.Require(NpcDeckLibrary.IsBlackEmpire(id) == !LocalCardCatalog.ActiveMetaExtraCards.Contains(id), "installed window admission " + id);
+            Program.Require(NpcDeckLibrary.IsBlackEmpire(id) == (!beActive && !LocalCardCatalog.ActiveMetaExtraCards.Contains(id)), "installed window admission " + id);
         foreach (var id in new[] { "BE_037", "BE_EVENT_103", "CORE_BE_1" })
-            Program.Require(NpcDeckLibrary.IsBlackEmpire(id), "unadmitted BE stays banned " + id);
+            Program.Require(NpcDeckLibrary.IsBlackEmpire(id) == !beActive, "BE admission boundary " + id);
         var deck = NpcDeckLibrary.ToLocalDeck(entry, "Probe");
         var built = deck.Build();
         Program.Require(built.Count == LocalDecks.DeckSize(entry.ExpandedCardIds()) && deck.Opponent == "Probe" && deck.Id == entry.Id, "ToLocalDeck shape " + entry.Id);

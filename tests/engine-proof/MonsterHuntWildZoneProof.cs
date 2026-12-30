@@ -178,9 +178,11 @@ internal static partial class MonsterHuntHeroesProof
             int deck = owner.DeckZone.Count;
             PlayCard(game, owner, owner.HandZone.Single(c => c.Card.Id == "BRM_030"));
             var spells = owner.HandZone.Except(existing).ToArray();
-            Check(spells.Length == 2 && spells.All(c => c.Card.Type == CardType.SPELL && c.Card.Class == CardClass.WARRIOR) &&
+            Check(spells.Length == 2 && spells.All(c => c.Card.Type == CardType.SPELL && c.Card.Collectible
+                    && CardClassRules.IsClassCard(c.Card, CardClass.WARRIOR)) &&
                 owner.DeckZone.Count == deck && owner.Opponent.HandZone.SequenceEqual(opposingHand),
-                "Nefarian generates two eligible opposing-class spells without drawing or stealing");
+                "Nefarian generates two eligible opposing-class spells without drawing or stealing, seed " + seed
+                    + " got " + string.Join(", ", spells.Select(c => c.Card.Id + "/" + c.Card.Class)));
         }
         Console.WriteLine("PASS M7 mechanic BRM_030: two collectible opposing-class spells across four seeds; neither deck nor opposing hand changes");
     }

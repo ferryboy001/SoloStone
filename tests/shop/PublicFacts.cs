@@ -1,7 +1,7 @@
 using System.Text.Json;
 
 // The public per-meta card file (facts/<meta>-*.json) stands in for the client's card export (data/carddb/.../cards.json.gz,
-// built from a client and never committed): card id, DBF id, rarity tag and set tag, for the policy's active meta.
+// built from a client and never committed): card id, DBF id, rarity tag and set tag, including the Black Empire overlay.
 internal static class PublicFacts
 {
     internal sealed record Row(string Id, int Dbf, int Rarity, int Set);
@@ -11,10 +11,8 @@ internal static class PublicFacts
     internal static readonly Lazy<Dictionary<string, Row>> Cards = new(() =>
     {
         string root = RepoRoot.Find("data/pools/offline-standard-v1.json")!;
-        using var policy = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "data/pools/offline-standard-v1.json")));
-        string meta = policy.RootElement.GetProperty("activeMeta").GetString()!;
-        // The card file is <meta>-<date>.json; <meta>-<date>.<locale>.json beside it hold only translated text.
-        string file = Directory.GetFiles(Path.Combine(root, "facts"), meta + "-*.json").Where(path => Path.GetFileName(path).Count(c => c == '.') == 1).OrderBy(path => path, StringComparer.Ordinal).Last();
+        // Match CardFacts.Meta. The active pool selects from both the base file and its overlay.
+        string file = Path.Combine(root, "facts", "violet-hold-2026-09.json");
         using var json = JsonDocument.Parse(File.ReadAllText(file));
         var rows = new Dictionary<string, Row>(StringComparer.Ordinal);
         foreach (var list in new[] { json.RootElement.GetProperty("cards"), json.RootElement.GetProperty("overlay").GetProperty("cards") })

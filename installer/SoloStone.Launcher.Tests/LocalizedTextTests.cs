@@ -145,7 +145,15 @@ static partial class Program
                     Check(LocalizedCardText.Lookup(locale,id,printed,out var translated)==LocalizedCardText.Status.Localized && translated!=printed,
                         "Wild rebalance reads in "+locale+": "+id);
                 }
-                foreach(string id in CustomWildText)
+                if(locale=="zhCN")
+                    foreach(string id in CustomWildText.Concat(new[]{"BE_008e","BE_221e2"})) {
+                        string current=SabberStoneCore.Model.Cards.FromId(id).Text;
+                        Check(LocalizedCardText.Lookup(locale,id,current,out var text)==LocalizedCardText.Status.Localized && text.Any(c=>c>='一' && c<='龥'),
+                            "Chinese rule supplement: "+id);
+                        Check(LocalizedCardText.Lookup(locale,id,current+" changed",out var drift)!=LocalizedCardText.Status.Localized && drift==null,
+                            "Chinese rule supplement rejects changed English: "+id);
+                    }
+                else foreach(string id in CustomWildText)
                     Check(LocalizedCardText.Lookup(locale,id,SabberStoneCore.Model.Cards.FromId(id).Text,out _)==LocalizedCardText.Status.Stale,
                         "custom Wild rules use their engine text: "+id+" "+locale);
                 foreach(var p in all[locale]) {
@@ -155,7 +163,7 @@ static partial class Program
                     // The check that catches a rewritten card whose locale text is of neither the card file's English nor the engine's.
                     Check(fileKey || (retail[locale].Contains(p.Key) && engineKey),"a translation is keyed to the card file's English, or for a retail-text id to the engine's English: "+locale+" "+p.Key);
                     Check(!retail[locale].Contains(p.Key) || (engineKey && LocalizedCardText.Lookup(locale,p.Key,card.Text,out string retailRaw)==LocalizedCardText.Status.Localized && retailRaw==p.Value.Text),"a retail-text id reads from the locale file: "+locale+" "+p.Key);
-                    if(!retail[locale].Contains(p.Key) && !engineKey) Check(LocalizedCardText.Lookup(locale,p.Key,card.Text,out string never)==LocalizedCardText.Status.Stale && never==null,"a rewritten card that is not retail text falls back to English: "+locale+" "+p.Key);
+                    if(!retail[locale].Contains(p.Key) && !engineKey && !(locale=="zhCN" && CustomWildText.Contains(p.Key))) Check(LocalizedCardText.Lookup(locale,p.Key,card.Text,out string never)==LocalizedCardText.Status.Stale && never==null,"a rewritten card that is not retail text falls back to English: "+locale+" "+p.Key);
                 }
                 foreach(string id in EngineRetailText)
                     Check(all[locale].ContainsKey(id) || JsonList(JsonDocument.Parse(File.ReadAllBytes(FactsFile("violet-hold-2026-09."+locale+".json"))).RootElement.GetProperty("missing")).Concat(JsonList(JsonDocument.Parse(File.ReadAllBytes(FactsFile("violet-hold-2026-09."+locale+".json"))).RootElement.GetProperty("tokenMismatch"))).Contains(id),"a retail-text id has a translation unless hsdata has none for this locale: "+locale+" "+id);

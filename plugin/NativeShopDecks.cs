@@ -139,7 +139,15 @@ internal static class NativeShopDecks
     private static string Gold(int value) => value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
     private static string CardName(string id)
     {
-        try { string name = SabberStoneCore.Model.Cards.FromId(id)?.Name; if (!string.IsNullOrEmpty(name)) return name; }
+        try
+        {
+            string name = SabberStoneCore.Model.Cards.FromId(id)?.Name;
+#if SOLOSTONE_MACOS
+            if (!string.IsNullOrEmpty(name)) return NativeMatchTracker.ClientName(id, name);
+#else
+            if (!string.IsNullOrEmpty(name)) return name;
+#endif
+        }
         catch (KeyNotFoundException) { }
         if (id != null && id.StartsWith("VAN_", StringComparison.Ordinal))
         {

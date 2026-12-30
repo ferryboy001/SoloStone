@@ -427,8 +427,8 @@ internal static class HeraldProof
         Check(copySnapshot.TryGetValue(GameTag.COST, out int copiedCost) && copiedCost == 2,
             "Generic board copy publishes its FULL_ENTITY with the scaled Cost, never a duplicate scalar set");
 
-        // 4. A copied Ascendance enchantment keeps the captured tier: the copy's Deathrattle returns the Soldier at tier 1.
-        g = New(CardClass.SHAMAN); p = g.Player1; p[HeraldRules.Progress] = 2;
+        // 4. Preserve the original evolution roll so the evolved minion adds no other Deathrattle summons.
+        g = New(CardClass.SHAMAN); KnownMetaProofFixture.UseVioletHold(g); p = g.Player1; p[HeraldRules.Progress] = 2;
         tier1 = Herald(g, p);
         Play(g, p, "CATA_567");
         evolved = p.BoardZone.Single(x => !HeraldRules.IsSoldier(x.Card));
@@ -439,7 +439,7 @@ internal static class HeraldProof
         back = p.BoardZone.Single(x => x.Card.Id == "CATA_565t");
         Check(back.AttackDamage == 2 && back.BaseHealth == 4 && back.Cost == 2 && back[HeraldRules.RealizedFactor] == 2,
             "copied Ascendance Deathrattle preserves the captured tier 1 at Herald tier 2");
-        Kill(g, p.BoardZone.Single(x => !HeraldRules.IsSoldier(x.Card)));
+        Kill(g, evolved);
         var returns = p.BoardZone.Where(x => x.Card.Id == "CATA_565t").ToArray();
         Check(returns.Length == 2 && returns.All(m => m.AttackDamage - (m.AuraEffects?.ATK ?? 0) == 2 && m.BaseHealth == 4 && m.Cost == 2),
             "the original Ascendance return still preserves tier 1");

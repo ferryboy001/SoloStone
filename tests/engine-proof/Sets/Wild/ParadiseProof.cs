@@ -1971,6 +1971,7 @@ internal static class ParadiseProof
         // VAC_301 Razzle-Dazzler, VAC_308 Siren Song, VAC_449 Carress
         {
             var g = NewGame(CardClass.SHAMAN);
+            KnownMetaProofFixture.UseVioletHold(g); // Keep the seeded five-drop rolls from this proof.
             var carress = AddHand(g.Player1, "VAC_449");
             Play(g, g.Player1, AddHand(g.Player1, "CS2_029"), g.Player2.Hero); // Fire (2)
             Play(g, g.Player1, AddHand(g.Player1, "CS2_024"), g.Player2.Hero); // Frost (3)

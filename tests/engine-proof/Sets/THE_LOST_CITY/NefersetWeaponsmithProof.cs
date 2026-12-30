@@ -45,11 +45,12 @@ internal static class NefersetWeaponsmithProof
         End(g); End(g);
         Core2026Proof.Check(((Weapon)weapon).AttackDamage == weapon.Card.ATK + 2, "weapon buff survives turn end");
         PlayEntity(g, p, weapon);
+        if (weapon.Card.Id == "JAIL_458") PlayerDecisionProof.Answer(g, p.Choice.Choices.First());
         // Bladed Gauntlet overwrites weapon modifiers with Armor while equipped.
         int equippedAttack = weapon.Card.Id == "CORE_LOOT_044" ? p.Hero.Armor : weapon.Card.ATK + 2;
         Core2026Proof.Check(p.Hero.Weapon == weapon && p.Hero.Weapon.AttackDamage == equippedAttack
             && weapon.AppliedEnchantments.Count(e => e.Card.Id == "TLC_516e") == 1,
-            "equipping retains Combo enchantment and respects weapon's own Attack rule");
+            "equipping retains Combo enchantment and respects weapon's own Attack rule: " + weapon.Card.Id + " " + p.Hero.Weapon?.AttackDamage + "/" + equippedAttack);
 
         ParkBoard(p); PoolPilotProof.EmptyHand(p); Summon(p, "LOE_077");
         p.IsComboActive = false; source = Play(g, p, id); Weapons(g, p, source, 2, 0);

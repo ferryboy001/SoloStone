@@ -70,6 +70,8 @@ public static class FairPackRules
     public static string MetaHash => Catalogue.Value.MetaHash;
     public static IReadOnlyList<string> PackTypes => ClassicCompatibility.Enabled ? Catalogue.Value.PackTypes : Catalogue.Value.PackTypes.Where(t => t != Classic).ToArray();
     internal static IEnumerable<string> StoredPackTypes => Catalogue.Value.PackTypes.Union(new[] { Classic, Wild }).Union(Catalogue.Value.WildExpansionPackTypes);
+    // Profiles created before the expansion have no BE counter. Create it on the first open, like Wild and Classic.
+    internal static bool OptionalCounter(string type) => type == "BE" || type == Classic || IsWildPackType(type);
     internal static bool KnownStoredType(string type) => type == Classic || IsWildPackType(type) || IsKnown(type);
     public static string NewestSet => Catalogue.Value.NewestSet;
     public static bool IsKnown(string packType) => (packType != Classic || ClassicCompatibility.Enabled) && Catalogue.Value.IsKnown(packType);

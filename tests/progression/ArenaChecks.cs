@@ -893,8 +893,9 @@ internal static class ArenaChecks
             if (slot == 1) trace.Add(string.Join(",", view.OfferPackages[index]));
             Ok(service.Choose(slot, index));
         }
+        // Pinned for activeMeta="black-empire" (previously 415B0EFC... under violet-hold).
         Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\n", trace)))) ==
-            "415B0EFC4A41F362F5A2087E4F27C2399662248F2E8D09CC551FE5BE0E4EC3B7", "v2 resumes the canonical hero, package and all 26 subsequent offers");
+            "3767F572EF6846BF4272804A50860690B1196C8979FC6DD1048B68AEFCE083CD", "v2 resumes the canonical hero, package and all 26 subsequent offers");
         Check(original.SequenceEqual(File.ReadAllBytes(path + ".v21.bak")), "v2 Legacy upgrade keeps a byte-exact V21 backup");
         using (var profile = new LocalProfile(path)) {
             var service = new ArenaService(profile, () => true);
@@ -1297,6 +1298,7 @@ internal static class ArenaChecks
         var heroClass = LocalDecks.HeroClass(minionOnlyGroup.Hero);
         var emergentSeedCard = rules.Pool.First(c => LocalDecks.IsAllowedInDeck(c, heroClass) && c.Rarity == Rarity.COMMON
             && DraftRules.CardRaces(c).Count() == 1
+            && !DraftRules.EmergentKeywords.Any(k => DraftRules.HasKeyword(c, c.Text, k))
             && rules.Pool.Count(other => LocalDecks.IsAllowedInDeck(other, heroClass) && other.Rarity == Rarity.COMMON
                 && DraftRules.CardRaces(other).Contains(DraftRules.CardRaces(c).First())) >= 5);
         var emergentRace = DraftRules.CardRaces(emergentSeedCard).First();

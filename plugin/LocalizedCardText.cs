@@ -19,6 +19,15 @@ internal static class LocalizedCardText
     // A translation and the key of the English text it translates (Key). Used only while the engine still plays that English text.
     internal struct Entry { internal string Key, Text; }
 
+    // Local translations of the engine rules. Two effects lack text, two Wild cards changed since the frozen file.
+    private static readonly Dictionary<string, Entry> ChineseSupplements = new Dictionary<string, Entry>(StringComparer.Ordinal)
+    {
+        { "BE_008e", new Entry { Key = "3ad3cdcb", Text = "本回合中，你的下一张法术牌的法力值消耗减少（1）点。" } },
+        { "BE_221e2", new Entry { Key = "0d82e275", Text = "法力值消耗减少（2）点。" } },
+        { "FP1_025", new Entry { Key = "151c4341", Text = "消灭一个非<b>传说</b>随从，然后将其复活，并具有所有生命值。" } },
+        { "LOOT_412", new Entry { Key = "a0f98e7d", Text = "<b>亡语：</b>从你的手牌中召唤一个随从，将其属性值变为1/1。" } },
+    };
+
     internal enum Status { English, NoFile, NoEntry, Stale, Localized }
 
     // Opens a locale file by its resource name; null when there is none. The plugin reads its assembly, the tests read facts/.
@@ -87,6 +96,12 @@ internal static class LocalizedCardText
         if (string.IsNullOrEmpty(engineId)) return Status.NoEntry;
         var texts = Load(locale);
         if (texts == null) return Status.NoFile;
+        if (locale == "zhCN" && ChineseSupplements.TryGetValue(engineId, out Entry supplement)
+            && SameEnglish(supplement.Key, engineText))
+        {
+            raw = supplement.Text;
+            return Status.Localized;
+        }
         if (!texts.TryGetValue(engineId, out Entry entry) || string.IsNullOrEmpty(entry.Text)) return Status.NoEntry;
         // The engine rewrites some cards after load (Configure hooks); a translation of the old text would say something else.
         if (!SameEnglish(entry.Key, engineText)) return Status.Stale;

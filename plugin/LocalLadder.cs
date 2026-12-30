@@ -617,6 +617,15 @@ internal static class LocalLadder
         // concede cover players and tooling); hidden unless the Diagnostics.MatchDebugOverlay config entry is on.
         bool matchOverlay = screen == "Playing";
         if (matchOverlay && !ShowMatchDebugOverlay()) return;
+#if SOLOSTONE_MACOS
+        MatchOverlay.WithLocalizedFont(DrawScreen);
+#else
+        DrawScreen();
+#endif
+    }
+
+    private static void DrawScreen()
+    {
         if (!ReferenceEquals(cachedSkin, GUI.skin))
         {
             cachedSkin = GUI.skin;
@@ -630,7 +639,7 @@ internal static class LocalLadder
         GUI.matrix = Matrix4x4.Scale(new Vector3(ScreenWidth / 1280f, ScreenHeight / 720f, 1));
         GUI.depth = -1000;
 
-        if (matchOverlay) DrawPlaying(cachedPlayingStyle, cachedButtonStyle);
+        if (screen == "Playing") DrawPlaying(cachedPlayingStyle, cachedButtonStyle);
         else if (screen == "Result") DrawResult(cachedLabelStyle, cachedTitleStyle, cachedButtonStyle);
         else if (screen == "Menu" || screen == "Shop" || screen == "Packs" || screen == "Collection" || screen == "DeckBuilder")
             collectionUi.Draw(screen, value => screen = value, Start, cachedLabelStyle, cachedTitleStyle, cachedButtonStyle);

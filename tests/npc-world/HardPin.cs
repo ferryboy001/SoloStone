@@ -20,6 +20,9 @@ internal static class HardPin
     private static NpcWorld World(bool casual)
     {
         var decks = NpcDeckLibrary.Parse(Program.Data("decks-v1.json"));
+        // Keep the original 84fde88 deck inputs for this historical fingerprint. DifficultySuite also runs the live library.
+        decks = new NpcDeckLibrary(decks.Schema, decks.LibraryVersion, "violet-hold",
+            decks.Decks.Where(d => !d.Id.StartsWith("npc-be-", StringComparison.Ordinal)));
         if (casual) decks = CasualDeckCatalog.Parse(Program.Data("casual-decks-v1.json")).MergeInto(decks);
         return NpcWorld.Generate(new NpcWorldCatalogs(decks, SkillCatalog.Parse(Program.Data("skills-v1.json")),
             PersonalityCatalog.Parse(Program.Data("personalities-v1.json")), NpcNotables.Parse(Program.Data("notables-v1.json")),

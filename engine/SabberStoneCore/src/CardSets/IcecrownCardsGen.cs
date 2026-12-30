@@ -3117,7 +3117,7 @@ namespace SabberStoneCore.CardSets
 			cards.Add("ICC_702", new CardDef(new Power
 			{
 				DeathrattleTask = ComplexTask.Create(
-					new RandomCardTask(CardType.INVALID, CardClass.INVALID, Race.INVALID, Rarity.INVALID, new[] { GameTag.DEATHRATTLE }),
+					new RandomCardTask(CardType.MINION, CardClass.INVALID, Race.INVALID, Rarity.INVALID, new[] { GameTag.DEATHRATTLE }),
 					new AddStackTo(EntityType.HAND))
 			}));
 

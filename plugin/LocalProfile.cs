@@ -1695,7 +1695,7 @@ public sealed partial class LocalProfile : IDisposable
             Progress = next.PackCounters.SingleOrDefault(entry => entry.PackType == packType);
             if (Progress == null)
             {
-                if (packType != FairPackRules.Classic && !FairPackRules.IsWildPackType(packType))
+                if (!FairPackRules.OptionalCounter(packType))
                     throw new InvalidOperationException("Missing pack counters.");
                 Progress = new LocalPackProgress { PackType = packType };
                 next.PackCounters.Add(Progress);
@@ -1731,7 +1731,7 @@ public sealed partial class LocalProfile : IDisposable
         LocalPackResult result;
         var progress = state != null ? state.Progress : next.PackCounters.SingleOrDefault(entry => entry.PackType == packType);
         if (progress == null) {
-            if (packType != FairPackRules.Classic && !FairPackRules.IsWildPackType(packType)) throw new InvalidOperationException("Missing pack counters.");
+            if (!FairPackRules.OptionalCounter(packType)) throw new InvalidOperationException("Missing pack counters.");
             progress = new LocalPackProgress { PackType = packType };
             next.PackCounters.Add(progress);
         }

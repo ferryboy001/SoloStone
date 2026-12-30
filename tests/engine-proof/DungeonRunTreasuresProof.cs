@@ -32,14 +32,16 @@ internal static class DungeonRunTreasuresProof
 
     private static Game[] Both(string treasure, string[] deck = null) => new[] { Fight(treasure, deck), Reload(Fight(treasure, deck)) };
 
-    // Give an otherwise eligible printing only the future set tag: neither type nor legacy exclusions can mask a leak.
+    // Change only the set tag to test both the released expansion and an unlisted event.
     private static void CheckTreasurePool(string releasedId, Func<Card, bool> eligible)
     {
         Card released = Cards.FromId(releasedId);
         Check(eligible(released), releasedId + " remains eligible for its treasure");
         Card future = released.Clone();
         future.Tags[GameTag.CARD_SET] = (int)Cards.FromId("BE_257").Set;
-        Check(!eligible(future), releasedId + " is excluded from its treasure when printed in Black Empire");
+        Check(eligible(future), releasedId + " remains eligible in Black Empire");
+        future.Tags[GameTag.CARD_SET] = (int)Cards.FromId("BE_EVENT_100").Set;
+        Check(!eligible(future), releasedId + " cannot enter as an unlisted event card");
     }
 
     [GroupProof("dungeon-run-treasures")]

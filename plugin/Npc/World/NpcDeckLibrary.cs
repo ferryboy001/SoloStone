@@ -257,6 +257,7 @@ public sealed class NpcDeckLibrary
         if (cardId == null || !(cardId.StartsWith("BE_", StringComparison.Ordinal)
             || cardId.StartsWith("CORE_BE_", StringComparison.Ordinal))) return false;
 #if ENGINE_SOURCE
+        if (SabberStoneCore.Model.OfflinePoolPolicy.Load().Sets.Contains("BE")) return false;
         return !LocalCardCatalog.ActiveMetaExtraCards.Contains(cardId);
 #else
         return !vendorExtraCards.Value.Contains(cardId);

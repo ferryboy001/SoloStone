@@ -211,6 +211,8 @@ public sealed class OfflineProbe : BaseUnityPlugin
         // The client can request LOCALE while its card database is loading.
         NativeLanguageOption.Initialize(Logger, Config);
         NativeTouchUiOption.Initialize(harmony, Logger, Config);
+        NativeMacCursor.Initialize(harmony, Logger);
+        NativeFullZhCN.InitializeEarly(harmony, Logger);
         harmony.Patch(launchOptions,
             prefix: new HarmonyMethod(typeof(OfflineProbe), nameof(LaunchOption)));
         harmony.Patch(AccessTools.Method(GameTypes.ByName("Blizzard.T5.Core.Utils.GeneralUtils"), "ExitApplication", Type.EmptyTypes),
@@ -606,6 +608,7 @@ public sealed class OfflineProbe : BaseUnityPlugin
         if (SceneMgr.IsInitialized() && SceneMgr.Get().GetMode() == SceneMgr.Mode.HUB && !SceneMgr.Get().IsTransitioning())
         {
             StartupTiming.Milestone("hub");
+            NativeFullZhCN.InitializeDeferred(Logger);
             startupMilestones = false;
         }
     }

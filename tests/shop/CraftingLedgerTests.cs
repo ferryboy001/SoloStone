@@ -36,14 +36,14 @@ internal static class CraftingLedgerTests
         string giftDirectory = Path.Combine(root, "native-collection-welcome");
         Directory.CreateDirectory(giftDirectory);
         string giftPath = Path.Combine(giftDirectory, "profile.xml");
-        int unreleasedSet = (int)SabberStoneCore.Model.Cards.FromId("BE_152").Set;
+        int beSet = (int)SabberStoneCore.Model.Cards.FromId("BE_152").Set;
         using (var profile = new LocalProfile(giftPath))
         {
             var unownedPool = NativeUIProjection.NativeCollectiblePool(LocalCrafting.CraftableCardIds, profile.OwnedCards);
             Check(!unownedPool.Contains("BE_036"), "unowned M.O.T.H.E.R. stays out of the native collection pool");
-            Check(LocalCardCatalog.IsUnreleasedMetaSet(unreleasedSet)
-                && NativeUIProjection.NativeGrantOnlyCardSet(true, profile, "BE_036", unreleasedSet) == null,
-                "an unowned grant keeps its unreleased set answer (#517)");
+            Check(!LocalCardCatalog.IsUnreleasedMetaSet(beSet)
+                && NativeUIProjection.NativeGrantOnlyCardSet(true, profile, "BE_036", beSet) == null,
+                "an unowned grant keeps its native set (#517)");
             // Deck-slot collectibility keeps its historical predicate: native EvaluateSlot checks it before ownership, so a
             // missing card must stay a blue MISSING ghost, not a red NOT_VALID slot.
             Check(LocalDecks.TestStandardCardIds.Where(id => profile.TotalOwnedCount(id) == 0).Take(50)
@@ -62,15 +62,15 @@ internal static class CraftingLedgerTests
             int motherSet = (int)SabberStoneCore.Model.Cards.FromId("BE_036").Set;
             int eventSet = (int)SabberStoneCore.Model.Cards.FromId("BE_EVENT_100").Set;
             var visible = NativeUIProjection.DisplayableSetIds(new[] { 2, eventSet, motherSet }, profile.OwnedCards).ToArray();
-            Check(motherSet != eventSet && !LocalCardCatalog.InActiveMetaSet(motherSet) && !visible.Contains(motherSet)
+            Check(motherSet != eventSet && LocalCardCatalog.InActiveMetaSet(motherSet) && visible.Contains(motherSet)
                 && visible.Contains(eventSet) && visible.Distinct().Count() == visible.Length,
-                "owned window grant presents under EVENT without exposing the unreleased BE set (#517)");
-            Check(NativeUIProjection.NativeGrantOnlyCardSet(true, profile, "BE_036", motherSet) == eventSet
+                "BE and EVENT each appear once after BE release (#517)");
+            Check(NativeUIProjection.NativeGrantOnlyCardSet(true, profile, "BE_036", motherSet) == null
                 && NativeUIProjection.NativeGrantOnlyCardSet(true, profile, "BE_152", motherSet) == null
                 && NativeUIProjection.NativeGrantOnlyCardSet(true, profile, "BE_036", eventSet) == null
                 && NativeUIProjection.NativeGrantOnlyCardSet(false, profile, "BE_036", motherSet) == null,
-                "the set override answers EVENT only for an owned admitted grant of an unreleased set (#517)");
-            Check(NativeUIProjection.GrantPresentationSet(motherSet) == eventSet
+                "no grant remapping after expansion release (#517)");
+            Check(NativeUIProjection.GrantPresentationSet(motherSet) == motherSet
                 && NativeUIProjection.GrantPresentationSet(2) == 2 && NativeUIProjection.GrantPresentationSet(0) == 0,
                 "grant presentation maps unreleased meta sets to EVENT and keeps released sets");
             // No unreleased-set card beyond the owned admitted grant registers, so no crafting or normal view can list one.
@@ -79,12 +79,12 @@ internal static class CraftingLedgerTests
                 "every registered unreleased-set card presents as EVENT and none is unowned or unadmitted (#517)");
             var empty = new[] { new LocalCardCount { Id = "BE_036", Count = 0 } };
             Check(!NativeUIProjection.NativeCollectiblePool(Array.Empty<string>(), empty).Contains("BE_036")
-                && !NativeUIProjection.DisplayableSetIds(new[] { motherSet }, empty).Contains(motherSet), "zero-owned M.O.T.H.E.R. exposes neither card nor set");
+                && NativeUIProjection.DisplayableSetIds(new[] { motherSet }, empty).Contains(motherSet), "zero-owned M.O.T.H.E.R. stays hidden while BE is visible");
             var outside = new[] { new LocalCardCount { Id = "BE_EVENT_103", Count = 2 }, new LocalCardCount { Id = "BE_152", Count = 1 } };
             var outsidePool = NativeUIProjection.NativeCollectiblePool(Array.Empty<string>(), outside);
-            Check(outside.All(card => !outsidePool.Contains(card.Id))
-                && !NativeUIProjection.DisplayableSetIds(new[] { motherSet }, outside).Contains(motherSet),
-                "non-admitted grants and other BE cards cannot expose cards or BE set even with supplied ownership");
+            Check(!outsidePool.Contains("BE_EVENT_103") && ownedPool.Contains("BE_152")
+                && NativeUIProjection.DisplayableSetIds(new[] { motherSet }, outside).Contains(motherSet),
+                "BE cards are available, unadmitted event grants stay hidden");
             Check(ownedPool.Except(pool).OrderBy(id => id).SequenceEqual(grants.Except(pool).OrderBy(id => id)),
                 "owned pool adds exactly admitted grants, with no other unowned cards");
         }
@@ -751,7 +751,7 @@ internal static class CraftingLedgerTests
             Check(ledger.CommitBatch(Common, CraftDirection.Craft, 1, 0).Ok && p.Acquired[Common] == 2, "recraft caps lifetime acquisition");
             Unchanged(p, path, () => ledger.CommitBatch(Common, CraftDirection.Craft, 1, 0)); // Stale view.
             Unchanged(p, path, () => ledger.CommitBatch(Common, CraftDirection.Craft, 2, 1));
-            Unchanged(p, path, () => ledger.CommitBatch("BE_009", CraftDirection.Craft, 1, 0));
+            Unchanged(p, path, () => ledger.CommitBatch("BE_036", CraftDirection.Craft, 1, 0));
             Unchanged(p, path, () => ledger.CommitMassDisenchant());
         }
         string poor = Fresh("poor", 39);
@@ -945,7 +945,7 @@ internal static class CraftingLedgerTests
         using (var p = new LocalProfile(tokenPath)) {
             var ledger = new LocalCraftingLedger(p);
             Check(ledger.CraftsWithToken(Legendary) && ledger.CraftsWithToken(Epic) && !ledger.CraftsWithToken(Common)
-                && !ledger.CraftsWithToken("CORE_EX1_012") && !ledger.CraftsWithToken("BE_009"), "token eligibility by rarity and craftability");
+                && !ledger.CraftsWithToken("CORE_EX1_012") && ledger.CraftsWithToken("BE_009") && !ledger.CraftsWithToken("BE_036"), "token eligibility by rarity and craftability");
             var plan = ledger.CommitBatch(Legendary, CraftDirection.Craft, 1, 0);
             Check(plan.Ok && plan.DustDelta == 0 && plan.TokenRarity == LocalTokenRarity.Legendary && ledger.DustBalance == 100
                 && ledger.OwnedCount(Legendary) == 1 && p.Acquired[Legendary] == 1 && p.CardTokenCount(LocalTokenRarity.Legendary) == 1,

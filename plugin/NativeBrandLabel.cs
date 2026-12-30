@@ -22,35 +22,11 @@ internal static class NativeBrandLabel
     // The rect drawn in this very frame (empty when the label was not drawn yet or failed): what the FPS label stacks under.
     internal static FpsRect PlacedThisFrame => drawnFrame == Time.frameCount ? drawn : default;
 
-    // Called from OfflineProbe.OnGUI. Repaint only: Layout and input events never draw.
+    // Called from OfflineProbe.OnGUI. Disabled in this fork so the top-right watermark is never drawn;
+    // PlacedThisFrame stays empty so NativeFpsCounter sits directly in the corner.
     internal static void Draw()
     {
-        if (failed || Event.current.type != EventType.Repaint) return;
-        try
-        {
-            int size = FpsCounterLayout.BrandFontSize(Screen.height);
-            if (text == null || styleSize != size)
-            {
-                text = new GUIStyle(GUI.skin.label) { fontSize = size, wordWrap = false, clipping = TextClipping.Overflow };
-                text.padding = new RectOffset(0, 0, 0, 0);
-                text.normal.textColor = new Color(1f, 1f, 1f, .92f);
-                shadow = new GUIStyle(text);
-                shadow.normal.textColor = new Color(0f, 0f, 0f, .85f);
-                styleSize = size; extent = text.CalcSize(content);
-            }
-            FpsRect place = FpsCounterLayout.PlaceBrand(Screen.width, Screen.height, extent.x, extent.y, UniversalInputManager.UsePhoneUI);
-            var area = new Rect(place.X, place.Y, place.Width, place.Height);
-            float offset = Mathf.Max(1f, size / 14f);
-            GUI.Label(new Rect(area.x + offset, area.y + offset, area.width, area.height), content, shadow);
-            GUI.Label(area, content, text);
-            drawn = place; drawnFrame = Time.frameCount; drawnWidth = Screen.width; drawnHeight = Screen.height;
-        }
-        catch (Exception error)
-        {
-            failed = true;
-            drawn = default;
-            Debug.LogWarning("SoloStone brand label disabled for the session: " + error.Message);
-        }
+        return;
     }
 
     // Test control (state.brandLabel): the fixed text; `drawn`: a repaint in the last frames issued the label's draw call at the

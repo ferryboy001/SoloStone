@@ -14,7 +14,7 @@ internal static class NativeWelcomeText
     // Same budget as Help: fits the native popup at 1280x720 without scrolling (test-control checks it). The gift itself is
     // presented next by the native reward scroll, so the popup only introduces SoloStone and says the gift follows.
     internal const string Body =
-        "Hearthstone offline: the Violet Hold meta against NPC opponents. Climb from Bronze to Legend; wins earn gold and dust for packs and crafting. " +
+        "Hearthstone offline: the Black Empire meta against NPC opponents. Climb from Bronze to Legend; wins earn gold and dust for packs and crafting. " +
         "No timers, streaks or expiring offers. Ever.\n\n" +
         "Every class has a starter deck. Win to level it up and unlock more Core cards.\n\n" +
         "Your welcome gift comes next.\n\n" +

@@ -99,7 +99,9 @@ internal static class B14K3BEProof
                     && generated[GameTag.COST] == generated.Cost && player.HandZone.Count == 9
                     && player.DeckZone.Take(ordered.Length).Select(c => c.Id).SequenceEqual(ordered), "chosen discounted spell is exact topdeck; full hand irrelevant; prior order unchanged");
                 Generic.Draw(player);
-                Core2026Proof.Check(player.HandZone.Contains(generated) && generated.Cost == Math.Max(0, generated.Card.Cost - 2), "topdeck discount survives draw");
+                // Storage Scuffle costs zero on the Discover turn. The persistent discount is checked again next turn.
+                int drawnCost = generated.Card.Id == "TLC_365" ? 0 : Math.Max(0, generated.Card.Cost - 2);
+                Core2026Proof.Check(player.HandZone.Contains(generated) && generated.Cost == drawnCost, "topdeck discount survives draw");
                 ((Minion)next.IdEntityDic[source.Id]).Silence();
                 Kill(next, (Minion)next.IdEntityDic[source.Id]); End(next); End(next);
                 Core2026Proof.Check(generated.Cost == Math.Max(0, generated.Card.Cost - 2), "discount persists after Silence/death/turn");

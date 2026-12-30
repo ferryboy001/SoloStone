@@ -73,20 +73,41 @@ try {
     Check(typeof(LocalMatchRecord).GetField("Ladder") != null, "settlement must reserve durable ladder receipt");
     var library = RecipeLibrary.LoadText(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "recipes-v1.json")));
     var shop = LocalShop.Default;
+    Check(library.Recipes.All(r => ShopZhCN.Decks.TryGetValue(r.Id, out var text)
+        && text.Title.Length is > 0 and <= 16 && text.Preview.Length is > 0 and <= 60
+        && !text.Title.Concat(text.Preview).Any(char.IsAsciiLetter)), "Chinese shop recipe titles and previews");
+    Check(shop.Products.Where(p => p.Kind is "Board" or "HubTheme").All(p =>
+        ShopZhCN.Scenery.TryGetValue(p.Id, out var label) && label.Length > 0 && !label.Any(char.IsAsciiLetter)),
+        "Chinese shop board and theme labels");
+    Check(shop.Products.Where(p => p.Kind == "CardBack").All(p => ShopZhCN.CardBacks.ContainsKey(p.CardBack!.Value)),
+        "Chinese shop card back labels cover catalog");
+    Check(shop.Products.Where(p => p.Kind == "Coin").All(p => ShopZhCN.Coins.ContainsKey(p.Coin!.Value)),
+        "Chinese shop coin labels cover catalog");
+    Check(shop.Products.Where(p => p.Kind == "HeroSkin").All(p => ShopZhCN.HeroSkins.ContainsKey(p.HeroSkin!)),
+        "Chinese shop hero skin labels cover catalog");
+    Check(shop.Products.Where(p => p.Kind == "Pet" && p.Pet != null).All(p => ShopZhCN.Pets.ContainsKey(p.Pet!)),
+        "Chinese shop pet labels cover catalog");
+    Check(ShopZhCN.TranslateProductName(shop.Products.First(p => p.Id == "board-random"), "") == "随机已拥有的对战面板"
+        && ShopZhCN.TranslateProductName(shop.Products.First(p => p.Id == "theme-random"), "") == "随机已拥有的主题"
+        && ShopZhCN.TranslateProductName(shop.Products.First(p => p.Id == "board-89"), "") == "疯狂的暗月马戏团"
+        && ShopZhCN.TranslateProductName(shop.Products.First(p => p.Kind == "CardBack" && p.Description == "Darkmoon Faire"), "") == "暗月马戏团"
+        && ShopZhCN.TranslateProductName(shop.Products.First(p => p.Id == "board-141"), "") == "安戈洛龟途"
+        && ShopZhCN.TranslateProductName(shop.Products.First(p => p.Kind == "CardBack" && p.Description == "The Lost City"), "") == "失落之城",
+        "Chinese shop product lookup avoids cross-kind name collisions");
     Check(shop.Products.Where(p => p.Kind == "HeroSkin").All(p => p.Id == "heroskin-" + p.HeroSkin), "real stable hero product IDs replace placeholders");
     NoPackGrantTests.Run(root);
     CraftingLedgerTests.Run(root);
     HubCosmeticsTests.Run(root, Check, Reject);
     Check(shop.Products.Count(p => p.Kind == "Pack") == FairPackRules.PackTypes.Count
         && shop.Recipes.Count == library.Recipes.Count(r => !r.IsClassic || FairPackRules.IsKnown(FairPackRules.Classic)), "catalogue dimensions");
-    Check(!FairPackRules.IsKnown("BE") && FairPackRules.NewestSet == "ESCAPEFROM_VIOLET_HOLD", "pre-BE release meta");
+    Check(FairPackRules.IsKnown("BE") && FairPackRules.NewestSet == "BE", "Black Empire release meta");
     var expectedTypes = new[] { "STANDARD" }.Concat(LocalCardCatalog.PackEligibleSets);
     if (FairPackRules.IsKnown(FairPackRules.Classic)) expectedTypes = expectedTypes.Append(FairPackRules.Classic);
     if (FairPackRules.IsKnown(FairPackRules.Wild))
         expectedTypes = expectedTypes.Append(FairPackRules.Wild).Concat(FairPackRules.WildExpansionPackTypes);
     Check(FairPackRules.PackTypes.SequenceEqual(expectedTypes), "pack types come from active pool");
-    Check(FairPackRules.PackTypes.Count(type => type != FairPackRules.Classic && !FairPackRules.IsWildPackType(type)) == 6 && FairPackRules.NewestSet == LocalCardCatalog.ActiveMetaNewestSet,
-        "STANDARD plus five pre-BE sets and newest set agree with pool policy");
+    Check(FairPackRules.PackTypes.Count(type => type != FairPackRules.Classic && !FairPackRules.IsWildPackType(type)) == 7 && FairPackRules.NewestSet == LocalCardCatalog.ActiveMetaNewestSet,
+        "STANDARD plus six sets and newest set agree with pool policy");
     foreach (var booster in new[] { ("STANDARD", 713), ("WILD", 714),
         ("SPACE", 965), ("ISLAND_VACATION", 941), ("WONDERS", 894), ("WHIZBANGS_WORKSHOP", 933),
         ("WILD_WEST", 922), ("TITANS", 819), ("BATTLE_OF_THE_BANDS", 854), ("RETURN_OF_THE_LICH_KING", 821),
@@ -94,7 +115,7 @@ try {
         ("DARKMOON_FAIRE", 616), ("SCHOLOMANCE", 468), ("BLACK_TEMPLE", 423), ("DRAGONS", 347), ("ULDUM", 128),
         ("DALARAN", 49), ("TROLL", 40), ("BOOMSDAY", 38), ("GILNEAS", 31), ("LOOTAPALOOZA", 30), ("ICECROWN", 21),
         ("UNGORO", 20), ("GANGS", 19), ("OG", 11), ("TGT", 10), ("GVG", 9),
-        ("EMERALD_DREAM", 975), ("THE_LOST_CITY", 982), ("TIME_TRAVEL", 989), ("CATACLYSM", 1030), ("ESCAPEFROM_VIOLET_HOLD", 1047) })
+        ("EMERALD_DREAM", 975), ("THE_LOST_CITY", 982), ("TIME_TRAVEL", 989), ("CATACLYSM", 1030), ("ESCAPEFROM_VIOLET_HOLD", 1047), ("BE", 1057) })
         Check(FairPackRules.NativeBoosterId(booster.Item1) == booster.Item2, "pinned booster ID " + booster.Item1);
     foreach (string exp in FairPackRules.WildExpansionPackTypes) {
         var receiptProduct = shop.ReceiptProduct("pack-" + exp.ToLowerInvariant().Replace('_', '-'));
@@ -105,7 +126,7 @@ try {
         .SequenceEqual(new[] { FairPackRules.Wild }.Concat(FairPackRules.WildExpansionPackTypes)),
         "Wild shop packs list WILD first, then expansions newest to oldest");
     foreach (string type in FairPackRules.PackTypes)
-        Check(FairPackRules.Eligible(type, 1).Count >= 5 && !FairPackRules.Eligible(type, 1).Any(c => c.Id.StartsWith("BE_")), "nonempty pre-BE pack pool " + type);
+        Check(FairPackRules.Eligible(type, 1).Count >= 5 && FairPackRules.Eligible(type, 1).Any(c => c.Id.StartsWith("BE_")) == (type == "BE" || type == FairPackRules.Standard), "BE cards only in BE and Standard pack pools " + type);
     foreach (var recipe in shop.Recipes) {
         Check(library.Validate(recipe).Count == 0 && recipe.Cards.All(c => Cards.FromId(c.Id).Implemented), "recipe legal and registered");
     }
@@ -352,6 +373,12 @@ try {
     }
     foreach (string type in FairPackRules.PackTypes) {
         string path = Fresh("open-" + type);
+        if (type == "BE")
+        {
+            var beforeBE = Read(path);
+            Check(beforeBE.PackCounters.RemoveAll(row => row.PackType == type) == 1, "simulate a pre-BE save");
+            Write(path, beforeBE);
+        }
         using (var p = new LocalProfile(path)) {
             string product = shop.Products.Single(row => row.PackType == type).Id;
             p.Purchase(product, 1, 100, "typed");

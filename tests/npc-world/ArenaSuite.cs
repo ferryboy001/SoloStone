@@ -245,7 +245,7 @@ internal static class ArenaSuite
     private static void Catalog(ArenaDeckCatalog arena, NpcDeckLibrary ranked, CasualDeckCatalog casual)
     {
         Program.Require(arena.Decks.Count == 200, "Arena deck count: " + arena.Decks.Count);
-        Program.Require(arena.Library.ActiveMeta == ranked.ActiveMeta, "Arena decks share the active meta");
+        Program.Require(arena.Library.ActiveMeta == "violet-hold", "arena-decks-v1 draft meta");
         Program.Require(arena.Decks.All(d => d.Admission == "arena" && !d.Admitted && d.Origin == "arena-drafted"), "every Arena deck is admission arena");
         Program.Require(arena.Decks.All(d => ranked.Find(d.Id) == null && casual.Library.Find(d.Id) == null), "Arena ids never collide with ranked or Casual decks");
         Program.Require(arena.Buckets.Count == ArenaDeckCatalog.BucketCount && arena.Buckets.All(b => b.Count == 40), "five equal quality buckets");

@@ -561,15 +561,32 @@ internal sealed class LocalCollectionUI
     // from the engine so a saved Fabled deck never throws here (WriteStatus reads DraftCardIds every 3 s).
     private static EngineCard FindCard(string id) =>
         LocalDecks.CustomCards.FirstOrDefault(card => card.Id == id) ?? SabberStoneCore.Model.Cards.FromId(id);
-    private static string CardName(EngineCard card) => string.IsNullOrWhiteSpace(card.Name) ? card.Id : card.Name;
+    private static string CardName(EngineCard card)
+    {
+        string name = string.IsNullOrWhiteSpace(card.Name) ? card.Id : card.Name;
+#if SOLOSTONE_MACOS
+        return NativeMatchTracker.ClientName(card.Id, name);
+#else
+        return name;
+#endif
+    }
     private static string RarityName(Rarity rarity) => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(rarity.ToString().ToLowerInvariant());
     private static string HeroName(string hero) => LocalCoreProgression.ClassName(hero);
     private static int ClampPage(int page, int count, int size) => Math.Max(0, Math.Min(page, Math.Max(0, (count - 1) / size)));
     private string StarText() => profile.Stars >= 150 ? "Legend" : profile.Stars % 3 + "/3 stars";
-    private static string Tooltip(EngineCard card) => CardName(card) + "\n" + RulesText(card);
-    internal static string RulesText(EngineCard card)
+    private static string Tooltip(EngineCard card)
     {
-        string cleaned = Regex.Replace(card?.Text ?? "", @"<[^>]+>|\[x\]|@\w+|[$#]", "");
+#if SOLOSTONE_MACOS
+        if (LocalNativeText.ClientLocale() == "zhCN" &&
+            LocalNativeText.TryGetOverride(true, NativeMatch.TransportCardId(card.Id), TextUtils.GetDefaultTextVariant, out string text))
+            return CardName(card) + "\n" + CleanRules(text);
+#endif
+        return CardName(card) + "\n" + RulesText(card);
+    }
+    internal static string RulesText(EngineCard card) => CleanRules(card?.Text ?? "");
+    private static string CleanRules(string text)
+    {
+        string cleaned = Regex.Replace(text, @"<[^>]+>|\[x\]|@\w+|[$#]", "");
         return Regex.Replace(cleaned.Replace('_', ' '), @"\s+", " ").Trim();
     }
 

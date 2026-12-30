@@ -248,7 +248,11 @@ internal static class AssembleProof
     {
         var g = KnownMetaProofFixture.BlackEmpireGame(CardClass.HUNTER); var p = g.Player1;
         while (!p.BoardZone.IsFull) Summon(p, "CS2_182");
-        Play(g, p, "BE_553"); AnswerAll(g, p);
+        Play(g, p, "BE_553");
+        var fair = FairBotState.Create(g, p.PlayerId, 77, DeckStyle.Tempo);
+        Check(fair.Actions.Length > 0, "Assemble donors remain visible in fair search");
+        foreach (var action in fair.Actions) fair.Apply(action);
+        AnswerAll(g, p);
         Check(p.HandZone.Any(c => c.Card[AssembleRules.FirstHalf] != c.Card[AssembleRules.SecondHalf]), "full board does not constrain hand generation");
         FillHand(p); var source = p.BoardZone[0]; int before = p.HandZone.Count;
         Cards.FromId("BE_553").Power.PowerTask.Process(g, p, source, null, new TaskStack());

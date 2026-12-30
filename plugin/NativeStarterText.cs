@@ -36,7 +36,15 @@ internal static class NativeStandardText
     }
     private static string CardName(string id)
     {
-        try { return SabberStoneCore.Model.Cards.FromId(id)?.Name ?? id; }
+        try
+        {
+            string name = SabberStoneCore.Model.Cards.FromId(id)?.Name ?? id;
+#if SOLOSTONE_MACOS
+            return NativeMatchTracker.ClientName(id, name);
+#else
+            return name;
+#endif
+        }
         catch (KeyNotFoundException) { return id; }
     }
 }

@@ -5,16 +5,19 @@ using SabberStoneCore.Model;
 internal static class KnownMetaProofFixture
 {
     private static readonly Lazy<OfflinePoolManifest> BlackEmpire = new(() => OfflinePoolPolicy.Parse(BlackEmpireCatalog()).BuildManifest());
-    internal static XDocument BlackEmpireCatalog()
+    private static readonly Lazy<OfflinePoolManifest> VioletHold = new(() => OfflinePoolPolicy.Parse(CatalogFor("violet-hold")).BuildManifest());
+    internal static void UseVioletHold(Game game) => game.RestoreOfflinePools(VioletHold.Value);
+    internal static XDocument BlackEmpireCatalog() => CatalogFor("black-empire");
+    internal static XDocument CatalogFor(string meta)
     {
         var xml = OfflinePoolFixtures.Catalog();
         var metas = xml.Root.Element("Metas").Elements("Meta").ToArray();
-        var selected = metas.Single(m => (string)m.Attribute("id") == "black-empire");
+        var selected = metas.Single(m => (string)m.Attribute("id") == meta);
         var sets = selected.Elements("Set").Select(s => (string)s.Attribute("name")).ToHashSet();
         var known = metas.SelectMany(m => m.Elements("Set")).Select(s => (string)s.Attribute("name")).ToHashSet();
         var extras = selected.Elements("ExtraCard").Select(s => (string)s.Attribute("cardId")).ToHashSet();
         var knownExtras = metas.SelectMany(m => m.Elements("ExtraCard")).Select(s => (string)s.Attribute("cardId")).ToHashSet();
-        xml.Root.SetAttributeValue("activeMeta", "black-empire");
+        xml.Root.SetAttributeValue("activeMeta", meta);
         xml.Root.Element("Sets").ReplaceNodes(selected.Elements("Set")
             .Select(s => new XElement("Set", new XAttribute("name", (string)s.Attribute("name")))));
         foreach (var card in xml.Root.Element("Members").Elements("Card"))
