@@ -2,3 +2,5 @@
 # Binding manifests use trailing tabs for empty TSV fields.
 plugin/client-bindings.txt whitespace=-blank-at-eol
 plugin/loaner-bindings.txt whitespace=-blank-at-eol
+/Install-Tavern.cmd text eol=crlf
+/Start-Tavern.cmd text eol=crlf

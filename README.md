@@ -24,6 +24,10 @@
 
 SoloStone is an unofficial offline single-player mod for Hearthstone®. It requires your own legally obtained Hearthstone client. Not affiliated with, endorsed by, or sponsored by Blizzard Entertainment. Hearthstone is a trademark or registered trademark of Blizzard Entertainment, Inc.
 
+## Offline Battlegrounds preview
+
+The Windows Battlegrounds preview builds a separate local add-on for its tested SoloStone 0.7.0 installation. See the [Chinese setup and compatibility guide](TAVERN_INSTALL.md).
+
 ## Just want to play?
 
 You need Windows 10 or 11 (64-bit), Hearthstone installed through Battle.net, and about 12.5 GB free.
