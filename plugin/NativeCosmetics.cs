@@ -104,7 +104,7 @@ internal static partial class NativeUIProbe
         (1890000615, "TRLA_202h", "HERO_03", "Captain Hooktusk leads Gral's Sharks with piratical flair and loaded dice."),
         (1890000616, "TRLA_201h", "HERO_02", "Zentimo packs Krag'wa's swamp voodoo into every totem and storm."),
         (1890000617, "TRLA_206h", "HERO_07", "High Priestess Jeklik commands Hir'eek's Bats with ruthless blood magic."),
-        (1890000618, "TRLA_200h", "HERO_01", "War Master Voone rocks, rolls, and trolls for Akali's Rhinos.")
+        (1890000618, "TRLA_200h", "HERO_01", "War Master Voone rocks, rolls, and trolls for Akali's Rhinos."),
         // Wizard Duels Season 1 (1890000801..610)
         (1890000801, "PVPDR_Hero_Turalyon", "HERO_04", "High Exarch Turalyon grades every duel by the light of the Silver Hand."),
         (1890000802, "PVPDR_Hero_Stelina", "HERO_10", "Star Student Stelina cuts class and carves through rivals with twin warglaives."),

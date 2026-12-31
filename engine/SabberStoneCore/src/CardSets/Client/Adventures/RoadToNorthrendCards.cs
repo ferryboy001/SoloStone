@@ -378,60 +378,6 @@ namespace SabberStoneCore.CardSets.Client.Adventures
                 Plain(card);
             });
 
-            // [TB_SPT_DPromoCrate1] Weapon Rack (1, 0/4) — Deathrattle: Current turn player gains a random weapon.
-            register(42372, "TB_SPT_DPromoCrate1", card =>
-            {
-                card.Power = new Power
-                {
-                    DeathrattleTask = new CustomTask((g, c, s, t, stack) =>
-                    {
-                        var weapons = Cards.All.Where(w => w.Type == CardType.WEAPON && w.Collectible && w.Implemented).ToArray();
-                        if (weapons.Length == 0) return;
-                        var picked = weapons[Pick(g, weapons.Length)];
-                        new WeaponTask(picked.Id).Process(g, g.CurrentPlayer, s, g.CurrentPlayer.Hero, stack);
-                    })
-                };
-                Plain(card);
-            });
-
-            // [TRLA_122] Direhorn Stomper (5, 4/6 Rush) — Overkill: Summon a minion from your deck with the highest Attack.
-            register(51225, "TRLA_122", card =>
-            {
-                card.Power = new Power
-                {
-                    OverkillTask = new CustomTask((g, c, s, t, stack) =>
-                    {
-                        if (c.BoardZone.IsFull) return;
-                        var deckMinions = c.DeckZone.OfType<Minion>().ToList();
-                        if (deckMinions.Count == 0) return;
-                        int maxAtk = deckMinions.Max(m => m.AttackDamage);
-                        var best = deckMinions.Where(m => m.AttackDamage == maxAtk).ToList();
-                        var chosen = best[Pick(g, best.Count)];
-                        Generic.RemoveFromZone(c, chosen);
-                        Generic.SummonBlock(g, chosen, -1, s);
-                    })
-                };
-                Plain(card);
-            });
-
-            // [TRLA_191] Sharktoothed Harpooner (2, 4/3) — Battlecry: If you're holding any cards that didn't start in your deck, reduce their Cost by (4).
-            register(53030, "TRLA_191", card =>
-            {
-                card.Power = new Power
-                {
-                    PowerTask = new CustomTask((g, c, s, t, stack) =>
-                    {
-                        foreach (var handCard in c.HandZone.OfType<IPlayable>().ToArray())
-                        {
-                            if (ReferenceEquals(handCard, s)) continue;
-                            if (handCard[GameTag.CREATOR] > 0 || handCard[GameTag.DISPLAYED_CREATOR] > 0)
-                                handCard.Cost = Math.Max(0, handCard.Cost - 4);
-                        }
-                    })
-                };
-                Plain(card);
-            });
-
             // [LOEA10_5H] Mrgl Mrgl Nyah Nyah (3) — Summon 5 Murlocs that died this game.
             register(38618, "LOEA10_5H", card =>
             {
@@ -449,21 +395,6 @@ namespace SabberStoneCore.CardSets.Client.Adventures
                             DuelsCards.Summon(c, deadMurlocs[idx], s);
                             deadMurlocs.RemoveAt(idx);
                         }
-                    })
-                };
-                Plain(card);
-            });
-
-            // [TB_KaraPortal_001] Party Portal! (3) — Summon a random Partygoer. + [TB_KaraPortals_003] Party Elemental (3/2)
-            register(41125, "TB_KaraPortals_003", Plain);
-            register(40847, "TB_KaraPortal_001", card =>
-            {
-                card.Power = new Power
-                {
-                    PowerTask = new CustomTask((g, c, s, t, stack) =>
-                    {
-                        if (c.BoardZone.IsFull) return;
-                        DuelsCards.Summon(c, Cards.FromId("TB_KaraPortals_003"), s);
                     })
                 };
                 Plain(card);

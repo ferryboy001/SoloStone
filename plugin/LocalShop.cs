@@ -252,7 +252,7 @@ internal static class AchievementExclusiveCosmetics
         new AchievementExclusiveCosmetic("TRLA_202h", "Captain Hooktusk", "HERO_03"),
         new AchievementExclusiveCosmetic("TRLA_201h", "Zentimo", "HERO_02"),
         new AchievementExclusiveCosmetic("TRLA_206h", "High Priestess Jeklik", "HERO_07"),
-        new AchievementExclusiveCosmetic("TRLA_200h", "War Master Voone", "HERO_01")
+        new AchievementExclusiveCosmetic("TRLA_200h", "War Master Voone", "HERO_01"),
         new AchievementExclusiveCosmetic("PVPDR_Hero_Turalyon", "Turalyon", "HERO_04"),
         new AchievementExclusiveCosmetic("PVPDR_Hero_Stelina", "Stelina", "HERO_10"),
         new AchievementExclusiveCosmetic("PVPDR_Hero_Mozaki", "Mozaki", "HERO_08"),
