@@ -29,13 +29,13 @@ internal static class AchievementCatalogChecks
         var catalog = LocalAchievementCatalog.All;
         var milestones = catalog.Skip(60).Take(4).ToArray();
         var arena = catalog.Skip(90).Take(9).ToArray();
-        Check(catalog.Count == 171 && arena.Length == 9 && arena.All(row => LocalAchievementCatalog.IsArenaFeat(row.Id)
+        Check(catalog.Count == 201 && arena.Length == 9 && arena.All(row => LocalAchievementCatalog.IsArenaFeat(row.Id)
             && row.Reward.GrantKindCount == 1), "Arena feat rewards");
-        var soloBrawlFeats = catalog.Skip(99).Take(7).ToArray();
-        Check(soloBrawlFeats.Length == 7 && soloBrawlFeats.All(row => SoloBrawlAchievements.IsFeat(row.Id)
+        var soloBrawlFeats = catalog.Skip(99).Take(17).ToArray();
+        Check(soloBrawlFeats.Length == 17 && soloBrawlFeats.All(row => SoloBrawlAchievements.IsFeat(row.Id)
             && row.Reward.HeroSkinId == SoloBrawlAchievements.BrawlHeroSkin(row.Id)
-            && row.Reward.GrantKindCount == (SoloBrawlAchievements.ModeForFeat(row.Id) == "blackrock-crash" ? 0 : row.Id == SoloBrawlAchievements.LeagueRevived ? 1 : 2)),
-            "Blackrock Crash feats grant points only and League Revived retains its rewards");
+            && row.Reward.GrantKindCount == (SoloBrawlAchievements.ModeForFeat(row.Id) is "blackrock-crash" or "road-to-northrend" or "doom-in-the-tomb-1" or "doom-in-the-tomb-2" ? 0 : row.Id == SoloBrawlAchievements.LeagueRevived ? 1 : 2)),
+            "Blackrock Crash, Road to Northrend and Doom in the Tomb feats grant points only and League Revived retains its rewards");
         var dungeonFeats = catalog.Skip(64).Take(18).ToArray();
         Check(dungeonFeats.Length == 18 && dungeonFeats.All(row => DungeonRunAchievements.IsFeat(row.Id)
             && row.Reward.ExpansionPackType == "LOOTAPALOOZA" && row.Reward.ExpansionPacks > 0),
@@ -59,30 +59,30 @@ internal static class AchievementCatalogChecks
         Check(huntPackFeats.All(id => catalog.Any(row => row.Id == id && row.Reward.HeroSkinId == null
                 && row.Reward.ExpansionPackType == "GILNEAS" && row.Reward.ExpansionPacks > 0)),
             "Monster Hunt expansion-pack feats changed");
-        var dalaranFeats = catalog.Skip(106).Take(20).ToArray();
+        var dalaranFeats = catalog.Skip(116).Take(20).ToArray();
         Check(dalaranFeats.Length == 20 && dalaranFeats.All(row => DalaranHeistAchievements.IsFeat(row.Id)
             && row.Reward.GrantKindCount >= 1), "Dalaran Heist catalog must append 20 rewarded feats");
         Check(dalaranFeats.Single(row => row.Id == DalaranHeistAchievements.AllChapters).Reward.CardBackId == 168
             && dalaranFeats.Single(row => row.Id == DalaranHeistAchievements.HeroicAllChapters).Reward.CardBackId == 169,
             "Dalaran Heist card backs must be 168 and 169");
-        var tombsFeats = catalog.Skip(126).Take(16).ToArray();
+        var tombsFeats = catalog.Skip(136).Take(16).ToArray();
         Check(tombsFeats.Length == 16 && tombsFeats.All(row => TombsOfTerrorAchievements.IsFeat(row.Id)
             && row.Reward.GrantKindCount >= 1), "Tombs of Terror catalog must append 16 rewarded feats");
         Check(tombsFeats.Single(row => row.Id == TombsOfTerrorAchievements.AllChapters).Reward.CardBackId == 178
             && tombsFeats.Single(row => row.Id == TombsOfTerrorAchievements.HeroicAllChapters).Reward.CardBackId == 179,
             "Tombs of Terror card backs must be 178 and 179");
-        var coopFeats = catalog.Skip(142).Take(1).ToArray();
+        var coopFeats = catalog.Skip(152).Take(1).ToArray();
         Check(coopFeats.Length == 1 && coopFeats.All(row => CoopAchievements.IsFeat(row.Id)
             && row.Reward.ExpansionPackType == "WILD" && row.Reward.ExpansionPacks == 2)
             && coopFeats[0].Reward.HeroSkinId == CoopAchievements.NefarianHeroSkin,
             "Couch Co-op catalog must append one Nefarian Rises feat");
-        var tavernBrawlFeats = catalog.Skip(143).Take(1).ToArray();
+        var tavernBrawlFeats = catalog.Skip(153).Take(1).ToArray();
         Check(tavernBrawlFeats.Length == 1 && tavernBrawlFeats[0].Id == TavernBrawlAchievements.CavalcadeAllClasses
             && tavernBrawlFeats[0].Reward.Dust == 400
             && tavernBrawlFeats[0].Reward.ExpansionPackType == "WILD"
             && tavernBrawlFeats[0].Reward.ExpansionPacks == 3,
             "Tavern Brawl catalog must append the Cavalcade all-classes feat");
-        var bossBrawlFeats = catalog.Skip(144).Take(4).ToArray();
+        var bossBrawlFeats = catalog.Skip(154).Take(4).ToArray();
         Check(bossBrawlFeats.Length == 4 && bossBrawlFeats.All(row => BossBrawlAchievements.IsFeat(row.Id))
             && bossBrawlFeats[0].Reward.CardBackId == BossBrawlAchievements.SecretLevelCardBack
             && bossBrawlFeats[1].Reward.HeroSkinId == BossBrawlAchievements.CowKingHeroSkin
@@ -91,11 +91,22 @@ internal static class AchievementCatalogChecks
             && bossBrawlFeats[3].Reward.HeroSkinId == BossBrawlAchievements.DiabloHeroSkin
             && bossBrawlFeats[3].Reward.ExpansionPackType == "WILD" && bossBrawlFeats[3].Reward.ExpansionPacks == 2,
             "Boss Brawls catalog must append Dark Wanderer 2017, Cow King, Dark Wanderer 2023, and Lord of Terror feats");
-        var rumbleFeats = catalog.Skip(148).Take(23).ToArray();
+        var rumbleFeats = catalog.Skip(158).Take(23).ToArray();
         Check(rumbleFeats.Length == 23 && rumbleFeats.All(row => RumbleRunAchievements.IsFeat(row.Id)
             && row.Reward.HeroSkinId == RumbleRunAchievements.HeroSkinForFeat(row.Id)
             && row.Reward.GrantKindCount >= 1),
             "Rumble Run catalog must append 23 rewarded feats (18 hero skins + 5 Rastakhan pack feats)");
+        var duelsFeats = catalog.Skip(181).Take(20).ToArray();
+        Check(duelsFeats.Length == 20 && duelsFeats.All(row => DuelsAchievements.IsFeat(row.Id)
+            && row.Reward.GrantKindCount >= 1), "Duels catalog must append 20 rewarded feats");
+        Check(DuelsAchievements.Heroes.All(hero => duelsFeats.Any(row =>
+            row.Id == DuelsAchievements.HeroFeat(hero.Slug) && row.Reward.HeroSkinId == hero.HeroSkin
+            && row.Reward.ExpansionPackType == "SCHOLOMANCE" && row.Reward.ExpansionPacks == 1)),
+            "Duels professor feats must unlock their PVPDR hero skins and 1 Scholomance pack");
+        Check(duelsFeats.Single(row => row.Id == DuelsAchievements.AllFaculty).Reward.CardBackId == 208
+            && duelsFeats.Single(row => row.Id == DuelsAchievements.Graduation).Reward.CardBackId == 216
+            && duelsFeats.Single(row => row.Id == DuelsAchievements.Flawless).Reward.CardBackId == 219,
+            "Duels card backs must be 208, 216, and 219");
         Check(catalog.Select(row => row.Id).Distinct().Count() == catalog.Count
             && milestones.Select(row => row.Id).SequenceEqual(new[] { "first-signature-mastery", "first-diamond-mastery", "fifty-golden-masteries", "all-premium-deck" })
             && milestones.All(row => row.Reward.GrantKindCount == 0), "mastery milestone catalog changed");

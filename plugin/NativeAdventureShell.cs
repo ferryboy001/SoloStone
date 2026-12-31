@@ -98,6 +98,7 @@ internal static class NativeAdventureShell
         foreach (RunDefinition definition in RunCatalog.All)
         {
             if (definition.Client.Adventure == TemplateAdventureId || definition.Client.ScenarioWings) continue;
+            if (definition.Client.CloneAdventureFrom > 0) EnsureClonedAdventureRecords(definition);
             AdventureDbfRecord adv = GameDbf.Adventure.GetRecord(definition.Client.Adventure);
             AdventureDataDbfRecord data = GameDbf.AdventureData.GetRecord(
                 r => r.AdventureId == definition.Client.Adventure && r.ModeId == definition.Client.Mode);
@@ -125,7 +126,15 @@ internal static class NativeAdventureShell
                 adv.SetVar("SORT_ORDER", definition.Client.ChooserSortOrder);
             string textKey = "adventure." + definition.Id;
             if (!string.IsNullOrEmpty(definition.Client.ChooserTitle))
-                SetLocText(adv, "NAME", LocalUiText.Get(textKey + ".title", definition.Client.ChooserTitle));
+            {
+                string title = LocalUiText.Get(textKey + ".title", definition.Client.ChooserTitle);
+                SetLocText(adv, "NAME", title);
+                if (definition.Client.NestUnderAdventure > 0)
+                {
+                    SetLocText(data, "NAME", title);
+                    SetLocText(data, "SHORT_NAME", title);
+                }
+            }
 
             if (string.IsNullOrEmpty(data.AdventureSubDefPrefab))
                 data.SetVar("ADVENTURE_SUB_DEF_PREFAB", templateData.AdventureSubDefPrefab);
@@ -151,6 +160,7 @@ internal static class NativeAdventureShell
                 SetLocText(data, "COMPLETE_BANNER_TEXT", LocalUiText.Get(textKey + ".complete", definition.Client.CompleteBanner));
 
             EnsureScenarioRecord(definition);
+            EnsureWingBossCount(definition);
             EnsureGuestHeroRecords(definition);
             if (hydratedAdventures.Add(definition.Client.Adventure))
                 log?.LogInfo("RUNMODE shell registered adventure=" + definition.Client.Adventure + " (" + definition.Id
@@ -159,17 +169,107 @@ internal static class NativeAdventureShell
         }
     }
 
+    // Synthesize Adventure + AdventureData + Wing DBF rows for multi-week solo brawls whose weeks share a single
+    // client adventure row (e.g. Doom in the Tomb Week 2 cloned from Temple Outrun 598 / Wing 2358).
+    private static void EnsureClonedAdventureRecords(RunDefinition definition)
+    {
+        int sourceAdvId = definition.Client.CloneAdventureFrom;
+        AdventureDbfRecord sourceAdv = GameDbf.Adventure.GetRecord(sourceAdvId);
+        AdventureDataDbfRecord sourceData = GameDbf.AdventureData.GetRecord(
+            r => r.AdventureId == sourceAdvId && r.ModeId == definition.Client.Mode);
+        if (sourceAdv == null || sourceData == null) return;
+
+        if (!GameDbf.Adventure.HasRecord(definition.Client.Adventure))
+        {
+            var adv = new AdventureDbfRecord();
+            adv.SetID(definition.Client.Adventure);
+            CopyVars(sourceAdv, adv, "ADVENTURE_DEF_PREFAB", "NOTE_DESC", "NAME", "STORE_OWNED_HEADLINE",
+                "COMING_SOON_TEXT", "MAP_PAGE_HAS_BUTTONS_TO_CHAPTERS", "PRODUCT_STRING_KEY");
+            GameDbf.Adventure.AddRecord(adv);
+        }
+
+        if (!GameDbf.AdventureData.HasRecord(r => r.AdventureId == definition.Client.Adventure && r.ModeId == definition.Client.Mode))
+        {
+            var data = new AdventureDataDbfRecord();
+            data.SetID(1_890_000_000 + definition.Client.Adventure);
+            CopyVars(sourceData, data, "NOTE_DESC", "NAME", "SHORT_NAME", "DESCRIPTION", "SHORT_DESCRIPTION",
+                "SUBSCENE_PREFAB", "ADVENTURE_SUB_DEF_PREFAB", "COMPLETE_BANNER_TEXT",
+                "DUNGEON_CRAWL_BOSS_CARD_PREFAB", "DUNGEON_CRAWL_IS_RETIRE_SUPPORTED",
+                "DUNGEON_CRAWL_SHOW_BOSS_KILL_COUNT", "DUNGEON_CRAWL_DEFAULT_TO_RECENTLY_PLAYED_HERO",
+                "DUNGEON_CRAWL_PICK_HERO_FIRST", "DUNGEON_CRAWL_DISPLAY_HERO_WINS_PER_CHAPTER");
+            data.SetVar("ADVENTURE_ID", definition.Client.Adventure);
+            data.SetVar("MODE_ID", definition.Client.Mode);
+            data.SetVar("GAME_SAVE_DATA_SERVER_KEY", definition.Client.ServerKey);
+            data.SetVar("GAME_SAVE_DATA_CLIENT_KEY", definition.Client.ClientKey);
+            data.SetVar("STARTING_SUBSCENE", Assets.AdventureData.Adventuresubscene.DUNGEON_CRAWL);
+            GameDbf.AdventureData.AddRecord(data);
+        }
+
+        if (GameDbf.Wing != null && definition.Client.Wing > 0 && !GameDbf.Wing.HasRecord(definition.Client.Wing))
+        {
+            WingDbfRecord sourceWing = GameDbf.Wing.GetRecord(r => r.AdventureId == sourceAdvId);
+            if (sourceWing != null)
+            {
+                var wing = new WingDbfRecord();
+                wing.SetID(definition.Client.Wing);
+                CopyVars(sourceWing, wing, "NOTE_DESC", "NAME", "ADVENTURE_WING_DEF_PREFAB",
+                    "DUNGEON_CRAWL_BOSSES", "OPEN_DISC_VISUAL_STATE", "UNLOCK_ORDER", "SORT_ORDER",
+                    "CLASS_CHALLENGE_REWARD_SOURCE", "COMING_SOON_LABEL", "REQUIRES_LABEL",
+                    "USE_PRODUCT_LOCK", "VISUAL_STATE_NAME", "PLOT_TWIST_CARD_ID");
+                wing.SetVar("ADVENTURE_ID", definition.Client.Adventure);
+                GameDbf.Wing.AddRecord(wing);
+            }
+        }
+    }
+
+    private static void CopyVars(DbfRecord from, DbfRecord to, params string[] columns)
+    {
+        foreach (string column in columns)
+        {
+            try
+            {
+                object value = from.GetVar(column);
+                if (value != null) to.SetVar(column, value);
+            }
+            catch (Exception error)
+            {
+                log?.LogWarning("RUNMODE shell CopyVars skipped " + column + ": " + error.Message);
+            }
+        }
+    }
+
     private static void EnsureScenarioRecord(RunDefinition definition)
     {
-        if (GameDbf.Scenario.HasRecord(definition.Client.Scenario)) return;
-        var scenario = new ScenarioDbfRecord();
-        scenario.SetID(definition.Client.Scenario);
+        EnsureOneScenario(definition.Client.Scenario, definition, 1);
+        int sort = 2;
+        foreach (RunTavern tavern in definition.Taverns)
+            EnsureOneScenario(tavern.Scenario, definition, sort++);
+    }
+
+    private static void EnsureOneScenario(int scenarioId, RunDefinition definition, int sortOrder)
+    {
+        if (scenarioId <= 0) return;
+        ScenarioDbfRecord scenario = GameDbf.Scenario.GetRecord(scenarioId);
+        if (scenario == null)
+        {
+            scenario = new ScenarioDbfRecord();
+            scenario.SetID(scenarioId);
+            scenario.SetVar("PLAYERS", 2);
+            scenario.SetVar("SORT_ORDER", sortOrder);
+            GameDbf.Scenario.AddRecord(scenario);
+        }
         scenario.SetVar("ADVENTURE_ID", definition.Client.Adventure);
         scenario.SetVar("MODE_ID", definition.Client.Mode);
-        scenario.SetVar("WING_ID", definition.Client.Wing);
-        scenario.SetVar("PLAYERS", 2);
-        scenario.SetVar("SORT_ORDER", 1);
-        GameDbf.Scenario.AddRecord(scenario);
+        if (definition.Client.Wing > 0 && scenario.WingId != definition.Client.Wing)
+            scenario.SetVar("WING_ID", definition.Client.Wing);
+    }
+
+    private static void EnsureWingBossCount(RunDefinition definition)
+    {
+        if (GameDbf.Wing == null || definition.Client.Wing <= 0 || definition.Rounds == null || definition.Rounds.Count == 0) return;
+        WingDbfRecord wing = GameDbf.Wing.GetRecord(definition.Client.Wing);
+        if (wing != null && wing.DungeonCrawlBosses <= 0)
+            wing.SetVar("DUNGEON_CRAWL_BOSSES", definition.Rounds.Count);
     }
 
     // Synthesize GuestHero + AdventureGuestHeroes DBF rows for multi-hero guest-hero brawls (e.g. Blackrock Crash 574
@@ -180,7 +280,41 @@ internal static class NativeAdventureShell
             || !definition.Classes.All(c => !string.IsNullOrEmpty(c.Hero)))
             return;
         if (GameDbf.GuestHero == null || GameDbf.AdventureGuestHeroes == null) return;
-        if (GameDbf.AdventureGuestHeroes.HasRecord(r => r.AdventureId == definition.Client.Adventure)) return;
+        var existingLinks = GameDbf.AdventureGuestHeroes.GetRecords(r => r.AdventureId == definition.Client.Adventure);
+        if (existingLinks.Count > 0)
+        {
+            var expectedDbIds = new HashSet<int>(definition.Classes.Select(c => GameUtils.TranslateCardIdToDbId(c.Hero)).Where(id => id > 0));
+            bool allMatch = existingLinks.Count == expectedDbIds.Count && existingLinks.All(link =>
+            {
+                GuestHeroDbfRecord g = GameDbf.GuestHero.GetRecord(link.GuestHeroId);
+                return g != null && expectedDbIds.Contains(g.CardId);
+            });
+            if (allMatch) return;
+
+            // Reconcile pre-existing guest rows (e.g. Road to Northrend 600 rows 75-78 pointing to Temple Outrun cards)
+            // so the hero picker displays this brawl's actual hero cards and Hero Powers.
+            int remapBase = 1_890_000_000 + definition.Client.Adventure * 100;
+            for (int i = 0; i < existingLinks.Count && i < definition.Classes.Count; i++)
+            {
+                RunClassStart start = definition.Classes[i];
+                int cardDbId = GameUtils.TranslateCardIdToDbId(start.Hero);
+                if (cardDbId <= 0) continue;
+                GuestHeroDbfRecord guest = GameDbf.GuestHero.GetRecord(r => r.CardId == cardDbId);
+                if (guest == null)
+                {
+                    guest = new GuestHeroDbfRecord();
+                    guest.SetID(remapBase + i + 1);
+                    SetLocText(guest, "NAME", GuestHeroName(start) ?? start.Class);
+                    guest.SetVar("CARD_ID", cardDbId);
+                    guest.SetVar("UNLOCK_EVENT", 0);
+                    GameDbf.GuestHero.AddRecord(guest);
+                }
+                existingLinks[i].SetVar("GUEST_HERO_ID", guest.ID);
+                existingLinks[i].SetVar("WING_ID", definition.Client.Wing);
+                existingLinks[i].SetVar("SORT_ORDER", i + 1);
+            }
+            return;
+        }
 
         int idBase = 1_890_000_000 + definition.Client.Adventure * 100;
         int sortOrder = 0;
@@ -234,6 +368,8 @@ internal static class NativeAdventureShell
         __instance.m_IntroConversationLines?.Clear();
 
         RunDefinition def = RunCatalog.ForAdventure(advRecord.ID);
+        if (def != null && def.Client.NestUnderAdventure > 0)
+            __instance.m_AdventureToNestUnder = (AdventureDbId)def.Client.NestUnderAdventure;
         string portraitPath = CardPortraitAssetPath(def?.Client.ChooserArtCard);
         if (!string.IsNullOrEmpty(portraitPath))
         {

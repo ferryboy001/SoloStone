@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 // NPC difficulty (owner 2026-11-15, NpcDifficulty.cs): Hard is today's matchmaker unchanged; Easy and Medium are the ladder
-// shifted down with a Core step below Bronze and a beginner boost that fades with rank; Extreme is locked.
+// shifted down with a Core step below Bronze and a beginner boost that fades with rank; Extreme is opt-in Unfair.
 internal static class DifficultySuite
 {
     private static NpcWorld Real(bool casual = false)
@@ -42,14 +42,16 @@ internal static class DifficultySuite
         Program.Require(NpcDifficulties.Find(null) == NpcDifficulties.Hard, "absent difficulty is Hard");
         Program.Require(NpcDifficulties.NewSaveDefault == NpcDifficulties.Medium, "new saves start at Medium");
         Program.Require(NpcDifficulties.All.Select(l => l.Id).SequenceEqual(new[] { "easy", "medium", "hard", "extreme" }), "level order");
-        Program.Require(NpcDifficulties.Extreme.Locked && !NpcDifficulties.IsSelectable("extreme") && NpcDifficulties.IsKnown("extreme"), "Extreme locked");
+        Program.Require(!NpcDifficulties.Extreme.Locked && NpcDifficulties.Extreme.IsUnfair && NpcDifficulties.IsSelectable("extreme") && NpcDifficulties.IsKnown("extreme"),
+            "Extreme unlocked and marked Unfair");
         Program.Require(NpcDifficulties.IsSelectable("easy") && NpcDifficulties.IsSelectable("hard") && !NpcDifficulties.IsKnown("nightmare"), "selectable levels");
         bool threw = false;
         try { NpcDifficulties.Find("nightmare"); } catch (InvalidOperationException) { threw = true; }
         Program.Require(threw, "unknown difficulty refused");
-        Program.Require(NpcDifficulties.Hard.IsHard && NpcDifficulties.Extreme.IsHard && !NpcDifficulties.Easy.IsHard, "Hard and locked Extreme change nothing");
-        Program.Require(NpcDifficulties.Easy.ShiftStars == 60 && NpcDifficulties.Medium.ShiftStars == 30, "shifts: Easy two leagues, Medium one");
-        Program.Require(NpcDifficulties.Easy.DisplayShift == 240 && NpcDifficulties.Hard.DisplayShift == 0, "display shift in rating points");
+        Program.Require(NpcDifficulties.Hard.IsHard && !NpcDifficulties.Extreme.IsHard && !NpcDifficulties.Easy.IsHard, "only Hard changes nothing");
+        Program.Require(!NpcDifficulties.Easy.IsUnfair && !NpcDifficulties.Medium.IsUnfair && !NpcDifficulties.Hard.IsUnfair, "Easy, Medium, Hard remain fair");
+        Program.Require(NpcDifficulties.Easy.ShiftStars == 60 && NpcDifficulties.Medium.ShiftStars == 30 && NpcDifficulties.Extreme.ShiftStars == 0, "shifts: Easy two leagues, Medium one, Extreme zero");
+        Program.Require(NpcDifficulties.Easy.DisplayShift == 240 && NpcDifficulties.Hard.DisplayShift == 0 && NpcDifficulties.Extreme.DisplayShift == 0, "display shift in rating points");
         Program.Require(NpcDifficulties.Easy.CoreChance(0) == 0 && NpcDifficulties.Easy.CoreChance(-15) == 0.5
             && NpcDifficulties.Easy.CoreChance(-60) == 1, "Core share rises below Bronze 10");
     }
@@ -140,13 +142,17 @@ internal static class DifficultySuite
         var hard = Ladder(NpcDifficulties.Hard).Select(r => mm.Choose(r)).ToList();
         var extreme = Ladder(NpcDifficulties.Extreme).Select(r => mm.Choose(r)).ToList();
         for (int i = 0; i < plain.Count; i++)
-            foreach (var other in new[] { hard[i], extreme[i] })
-            {
-                var a = plain[i].Encounter; var b = other.Encounter;
-                Program.Require(a.Npc.Id == b.Npc.Id && a.Deck.Id == b.Deck.Id && ReferenceEquals(a.Skill, b.Skill) && a.Rating == b.Rating
-                    && a.MatchSeed == b.MatchSeed && a.Reason == b.Reason && plain[i].Target == other.Target && b.Difficulty == null,
-                    "Hard is today's matchmaker at match " + i);
-            }
+        {
+            var a = plain[i].Encounter; var b = hard[i].Encounter;
+            Program.Require(a.Npc.Id == b.Npc.Id && a.Deck.Id == b.Deck.Id && ReferenceEquals(a.Skill, b.Skill) && a.Rating == b.Rating
+                && a.MatchSeed == b.MatchSeed && a.Reason == b.Reason && plain[i].Target == hard[i].Target && b.Difficulty == null,
+                "Hard is today's matchmaker at match " + i);
+            var x = extreme[i].Encounter;
+            Program.Require(x.Difficulty == NpcDifficultyIds.Extreme && x.Level.IsUnfair && x.Profile.UnfairFullInfo
+                && x.Skill.IsPerfect && x.Skill.Temperature == 0 && x.Skill.TopN == 1 && x.Skill.Mistakes.Count == 0
+                && !a.Profile.UnfairFullInfo && x.Rating == a.Rating && x.Npc.Id == a.Npc.Id && x.Deck.Id == a.Deck.Id,
+                "Extreme is opt-in Unfair with zero-mistake sharp play at match " + i);
+        }
     }
 
     private static void ShiftScalesWithRank(LadderMatchmaker mm, NpcWorld world)

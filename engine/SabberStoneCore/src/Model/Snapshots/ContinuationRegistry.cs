@@ -48,6 +48,13 @@ namespace SabberStoneCore.Model.Snapshots
             // These definitions formerly had a Beast predicate under the graveyard task chain.
             Visit(ComplexTask.LegacySummonRandomDeadMinionChain(), "card/GIL_571/v1/<Power>k__BackingField/<PowerTask>k__BackingField", seen);
             Visit(ComplexTask.LegacySummonRandomDeadMinionChain(), "card/ICC_825/v1/<Power>k__BackingField/<DeathrattleTask>k__BackingField", seen);
+            // Encounter setup attaches these runtime tasks to the boss hero rather than to a card definition.
+            Visit(CardSets.Client.Adventures.DarkWandererRules.RetrySummonPortalTask,
+                "action/dark-wanderer-retry-portal/v1", seen);
+            Visit(CardSets.Client.Adventures.DarkWanderer2023Rules.TransformToDiabloTask,
+                "action/dark-wanderer-2023-transform/v1", seen);
+            Visit(CardSets.Client.Adventures.DarkWanderer2023Rules.Phase1LethalCondition,
+                "action/dark-wanderer-2023-phase1-lethal/v1", seen);
             RegisterLegacyDeathCallbacks(seen);
             foreach (var recipe in Actions.AssembleRules.SummonRecipes)
             {

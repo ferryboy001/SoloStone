@@ -28,7 +28,7 @@ internal static class PremiumPackChecks
         Check(string.Join(",", fixture.CardIds.Select((id, slot) => LocalPackCard.ReceiptKey(id, fixture.Premiums[slot])))
             == "JAIL_831:3,TIME_860:1,EDR_110,TLC_835,EDR_477", "Golden/Signature rule-2 corpus");
         int seed = Enumerable.Range(74, 1000).First(candidate => {
-            var draw = FairPackRules.Generate(FairPackRules.Standard, 2, (ulong)candidate, 9, Before, _ => 0);
+            var draw = CurrentStandardDraw(candidate, _ => 0);
             return draw.Premiums.Contains(1) && draw.Premiums.Contains(3);
         });
         using (var profile = new LocalProfile(seedPath)) profile.CommitChange(next => {
@@ -117,6 +117,19 @@ internal static class PremiumPackChecks
         profile.AcknowledgeRewardPresentation(match.Id);
         return match;
     }
+    private static FairPackDraw CurrentStandardDraw(int seed, Func<string, int> acquired) =>
+        FairPackRules.Generate(FairPackRules.Standard, FairPackRules.RuleVersion, (ulong)seed, 9, Before.Copy(), acquired,
+            FairPackRules.CurrentStandardPoolVersion);
+
+    private static int GoldenSeed(string target, string excluded = null)
+    {
+        return Enumerable.Range(74, 10000).First(seed => {
+            var draw = CurrentStandardDraw(seed, id => excluded != null && (id == target || id == excluded) ? 1 : 0);
+            return (excluded == null || !draw.CardIds.Contains(excluded))
+                && draw.CardIds.Where((id, slot) => draw.Premiums[slot] == 1).Contains(target);
+        });
+    }
+
     private static void DeferredProgression(string path, int count)
     {
         const string target = "TIME_860";
@@ -130,7 +143,13 @@ internal static class PremiumPackChecks
             && LocalDecks.IsAllowedInDeck(card, CardClass.MAGE)).Take(14).Select(card => card.Id).ToArray();
         string[] keys; LocalCustomDeck deck; string beforeLedger, beforePremium, beforeNormal;
         using (var profile = new LocalProfile(path)) {
-            profile.CommitChange(next => { foreach (string id in core) Add(next, id, 0, 2); Add(next, target, 0, 1); Add(next, mate, 0, 1); return true; });
+            profile.CommitChange(next => {
+                next.PackSeed = GoldenSeed(target, mate);
+                foreach (string id in core) Add(next, id, 0, 2);
+                Add(next, target, 0, 1);
+                Add(next, mate, 0, 1);
+                return true;
+            });
             deck = profile.CreateDraft("Pending progression", "HERO_08");
             profile.SaveDraft(deck.Id, deck.Name, deck.Hero, core.SelectMany(id => new[] { id, id }).Concat(new[] { target, mate }), 0);
             deck = profile.GetDraft(deck.Id);
@@ -197,6 +216,7 @@ internal static class PremiumPackChecks
     {
         const string id = "TIME_860";
         using var profile = new LocalProfile(path);
+        profile.CommitChange(next => { next.PackSeed = GoldenSeed(id); return true; });
         var pack = profile.BeginNativePack(FairPackRules.Standard);
         Check(pack.Cards.Any(card => card.Id == id && card.Premium == 1), "mastery fixture lacks pack Golden");
         profile.CompleteNativePackReveal(profile.PackSequence, pack.Cards.Select(card => card.Key));
@@ -240,7 +260,7 @@ internal static class PremiumPackChecks
     {
         string[] keys; LocalPackCard golden, signature; long deckId; string hero;
         using (var profile = new LocalProfile(path)) {
-            var expected = FairPackRules.Generate(FairPackRules.Standard, 2, (ulong)Read(path).PackSeed, 9, Before, _ => 0);
+            var expected = CurrentStandardDraw(Read(path).PackSeed, _ => 0);
             string target = expected.CardIds[expected.Premiums.IndexOf(1)];
             var cardClass = Cards.FromId(target).Class;
             hero = LocalCoreProgression.Heroes.First(id => cardClass == CardClass.NEUTRAL || Cards.FromId(id).Class == cardClass);

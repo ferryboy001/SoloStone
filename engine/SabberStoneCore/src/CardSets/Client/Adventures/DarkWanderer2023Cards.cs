@@ -276,6 +276,14 @@ namespace SabberStoneCore.CardSets.Client.Adventures
 
         public static bool IsInternalTag(GameTag tag) => (int)tag >= 35310 && (int)tag <= 35325;
 
+        // Snapshot definitions are serialized by reference, so the encounter trigger must use stable instances.
+        internal static readonly CustomTask TransformToDiabloTask = new CustomTask(TransformToDiabloContinuation);
+        private static void TransformToDiabloContinuation(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack) =>
+            TransformToDiablo(g, c, s);
+        internal static readonly SelfCondition Phase1LethalCondition = new SelfCondition(IsPhase1Lethal);
+        private static bool IsPhase1Lethal(IPlayable p) => p is Hero hero &&
+            hero.Card.IsSameCardAs(Cards.FromId(Hero)) && SelfCondition.IsHeroLethalPreDamaged.Eval(hero);
+
         public static bool IsPhase2(Game game) =>
             game.Player2[Phase2Tag] != 0 ||
             game.Player2.Hero.Card.IsSameCardAs(Cards.FromId(Hero2));
@@ -343,10 +351,8 @@ namespace SabberStoneCore.CardSets.Client.Adventures
                 TriggerSource = TriggerSource.HERO,
                 EitherTurn = true,
                 FastExecution = true,
-                Condition = new SelfCondition(p => p is Hero hero &&
-                    hero.Card.IsSameCardAs(Cards.FromId(Hero)) &&
-                    SelfCondition.IsHeroLethalPreDamaged.Eval(hero)),
-                SingleTask = new CustomTask((g, c, s, t, stack) => TransformToDiablo(g, c, s))
+                Condition = Phase1LethalCondition,
+                SingleTask = TransformToDiabloTask
             }.Activate(boss.Hero);
         }
 

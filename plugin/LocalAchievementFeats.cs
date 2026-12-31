@@ -151,7 +151,9 @@ internal static class LocalAchievementFeatTable
             new Subcategory("tavern-brawl", "Tavern Brawl", "GRYPHON",
                 TavernBrawlAchievements.Feats().Select(feat => R(feat.Id, feat.Points, feat.Condition)).ToArray()),
             new Subcategory("boss-brawls", "Boss Brawls", "GRYPHON",
-                BossBrawlAchievements.Feats().Select(feat => R(feat.Id, feat.Points, feat.Condition)).ToArray()))
+                BossBrawlAchievements.Feats().Select(feat => R(feat.Id, feat.Points, feat.Condition)).ToArray()),
+            new Subcategory("duels", "Duels", "DUELS",
+                DuelsAchievements.Feats().Select(feat => R(feat.Id, feat.Points, feat.Condition)).ToArray()))
     };
 }
 
@@ -289,6 +291,11 @@ internal sealed class LocalAchievementFeats
                 if (row.Unclaimed) unclaimed.Add(row.Id);
             }
             foreach (var row in profile.BossBrawlFeatUnlocks.Where(feat => !LocalProfile.RunFeatHidden(feat.Id)))
+            {
+                unlocks.Add(row.Id, row.UnlockedUtc);
+                if (row.Unclaimed) unclaimed.Add(row.Id);
+            }
+            foreach (var row in profile.DuelsFeatUnlocks.Where(feat => !LocalProfile.RunFeatHidden(feat.Id)))
             {
                 unlocks.Add(row.Id, row.UnlockedUtc);
                 if (row.Unclaimed) unclaimed.Add(row.Id);
@@ -573,6 +580,9 @@ internal sealed class LocalAchievementFeats
             case RumbleRunAchievements.AllChampions: return RumbleRunAchievements.Teams.Length;
             case RumbleRunAchievements.AllShrines: return RumbleRunAchievements.ShrineCount;
             case RumbleRunAchievements.ThreeClears: return 3;
+            case DuelsAchievements.AllFaculty: return DuelsAchievements.Heroes.Length;
+            case DuelsAchievements.TripleMajor: return DuelsAchievements.TripleMajorHeroPowersRequired;
+            case DuelsAchievements.LastChance: return DuelsAchievements.WinsAfterSecondLossRequired;
             default: return 1;
         }
     }
@@ -586,6 +596,7 @@ internal sealed class LocalAchievementFeats
         var tombsNormal = runs?.FirstOrDefault(slot => slot.Definition == TombsOfTerrorAchievements.Mode && slot.Difficulty == RunDifficulty.Normal);
         var tombsHeroic = runs?.FirstOrDefault(slot => slot.Definition == TombsOfTerrorAchievements.Mode && slot.Difficulty == RunDifficulty.Heroic);
         var rumble = runs?.FirstOrDefault(slot => slot.Definition == RumbleRunAchievements.Mode);
+        var duels = runs?.FirstOrDefault(slot => slot.Definition == DuelsAchievements.Mode);
         switch (id)
         {
             case "a-hundred-good-games": return career.EligibleWins;
@@ -634,6 +645,13 @@ internal sealed class LocalAchievementFeats
                 return rumble?.ClearedShrines?.Count ?? 0;
             case RumbleRunAchievements.ThreeClears:
                 return RumbleRunAchievements.Teams.Max(team => RumbleRunAchievements.Clears(rumble, team.Class));
+            case DuelsAchievements.AllFaculty:
+                return DuelsAchievements.Heroes.Count(hero => unlocks.ContainsKey(DuelsAchievements.HeroFeat(hero.Slug)));
+            case DuelsAchievements.TripleMajor:
+                return duels == null ? 0 : DuelsAchievements.Heroes.Max(hero => DuelsAchievements.DistinctHeroPowerWins(duels, hero.HeroSkin));
+            case DuelsAchievements.LastChance:
+                return duels?.Run != null && !duels.Run.DebugRun && duels.Run.Status == "Active"
+                    ? Math.Max(0, duels.Run.WinsAfterSecondLoss) : 0;
             // made-to-measure is a per-match condition (ten crafted cards in the winning deck): a 0/1 bar, not an owned count.
             default: return 0;
         }
@@ -671,6 +689,8 @@ internal sealed class LocalAchievementFeats
             return "Completed Tavern Brawl wins count. Debug scenarios do not count.";
         if (BossBrawlAchievements.IsFeat(id))
             return "Completed Boss Brawl matches count. Debug scenarios do not count.";
+        if (DuelsAchievements.IsFeat(id))
+            return "Wizard Duels matches count. Heroic-only feats require Heroic Duels. Debug runs do not count.";
         if (SoloBrawlAchievements.IsFeat(id))
             return "Completed Solo Brawl runs count. Debug scenarios do not count.";
         if (id == "the-complete-works")

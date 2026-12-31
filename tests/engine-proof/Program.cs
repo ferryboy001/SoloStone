@@ -41,6 +41,8 @@ if (args.Contains("--dark-wanderer-only")) { DarkWandererProof.Run(); return; }
 if (args.Contains("--dark-wanderer-2023-only")) { DarkWanderer2023Proof.Run(); return; }
 if (args.Contains("--league-revival-only")) { LeagueRevivalProof.Run(); return; }
 if (args.Contains("--blackrock-crash-only")) { BlackrockCrashProof.Run(); return; }
+if (args.Contains("--doom-in-the-tomb-only")) { DoomInTheTombProof.Run(); return; }
+if (args.Contains("--road-to-northrend-only")) { RoadToNorthrendProof.Run(); return; }
 if (args.Contains("--brawl-only")) { BrawlProof.Run(); return; }
 if (args.Contains("--classic-legacy-fixtures")) { WildSetsProof.RunClassic(); return; }
 if (args.Contains("--uldum")) { UldumProof.Run(); return; }
@@ -581,6 +583,8 @@ proofs.AddRange(new (string Name, int Weight, Action Run)[]
     ("NefarianRises", 5, NefarianRisesProof.Run),
     ("LeagueRevival", 5, LeagueRevivalProof.Run),
     ("BlackrockCrash", 5, BlackrockCrashProof.Run),
+    ("DoomInTheTomb", 5, DoomInTheTombProof.Run),
+    ("RoadToNorthrend", 5, RoadToNorthrendProof.Run),
     ("Brawl", 5, BrawlProof.Run),
     ("PoisonousDamage", 5, PoisonousDamageProof.Run),
     ("TargetingRules", 5, TargetingRulesProof.Run),

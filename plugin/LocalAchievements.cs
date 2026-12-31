@@ -235,12 +235,25 @@ internal static class SoloBrawlAchievements
     internal const string BlackrockRafaam = "solo-brawls-blackrock-rafaam";
     internal const string BlackrockUnder60 = "solo-brawls-blackrock-60min";
     internal const string BlackrockUnder40 = "solo-brawls-blackrock-40min";
+    internal const string DoomWeek1 = "solo-brawls-doom-week1";
+    internal const string DoomWeek1Under60 = "solo-brawls-doom-week1-60min";
+    internal const string DoomWeek1Under40 = "solo-brawls-doom-week1-40min";
+    internal const string DoomWeek2 = "solo-brawls-doom-week2";
+    internal const string DoomWeek2Under60 = "solo-brawls-doom-week2-60min";
+    internal const string DoomWeek2Under40 = "solo-brawls-doom-week2-40min";
+    internal const string RoadToNorthrend = "solo-brawls-road-to-northrend";
+    internal const string RoadToNorthrendNoBob = "solo-brawls-road-to-northrend-no-bob";
+    internal const string RoadToNorthrendUnder60 = "solo-brawls-road-to-northrend-60min";
+    internal const string RoadToNorthrendUnder40 = "solo-brawls-road-to-northrend-40min";
     internal const string AfterTie = "solo-brawls-after-tie";
     internal const string ThreeClears = "solo-brawls-three-clears";
 
     internal static readonly (string Mode, string FeatId, string Name, string Condition, int Points, int Rounds, string HeroSkin)[] Brawls = {
         ("loe-revival", LeagueRevived, "Solo Brawls: The League of Explorers: Revived!", "Clear The League of Explorers: Revived!", 25, 5, "TB_LEAGUE_REVIVAL_Elise"),
-        ("blackrock-crash", BlackrockCrash, "Solo Brawls: Blackrock Crash", "Clear Blackrock Crash.", 25, 8, null)
+        ("blackrock-crash", BlackrockCrash, "Solo Brawls: Blackrock Crash", "Clear Blackrock Crash.", 25, 8, null),
+        ("doom-in-the-tomb-1", DoomWeek1, "Solo Brawls: Doom in the Tomb (Week 1)", "Clear Doom in the Tomb: Week 1.", 25, 8, null),
+        ("doom-in-the-tomb-2", DoomWeek2, "Solo Brawls: Doom in the Tomb (Week 2)", "Clear Doom in the Tomb: Week 2.", 25, 8, null),
+        ("road-to-northrend", RoadToNorthrend, "Solo Brawls: Road to Northrend", "Clear Road to Northrend.", 25, 8, null)
     };
 
     internal static bool IsMode(string mode) => Brawls.Any(brawl => brawl.Mode == mode);
@@ -249,6 +262,9 @@ internal static class SoloBrawlAchievements
         foreach (var brawl in Brawls)
             if (string.Equals(brawl.FeatId, featId, StringComparison.Ordinal)) return brawl.Mode;
         if (featId == BlackrockRafaam || featId == BlackrockUnder60 || featId == BlackrockUnder40) return "blackrock-crash";
+        if (featId == DoomWeek1Under60 || featId == DoomWeek1Under40) return "doom-in-the-tomb-1";
+        if (featId == DoomWeek2Under60 || featId == DoomWeek2Under40) return "doom-in-the-tomb-2";
+        if (featId == RoadToNorthrendNoBob || featId == RoadToNorthrendUnder60 || featId == RoadToNorthrendUnder40) return "road-to-northrend";
         return null;
     }
     internal static string BrawlHeroSkin(string featId) =>
@@ -272,6 +288,13 @@ internal static class SoloBrawlAchievements
         yield return (BlackrockRafaam, "Blackrock Crash: Supreme Archaeologist", "Clear Blackrock Crash as Rafaam.", 25);
         yield return (BlackrockUnder60, "Blackrock Crash: Speed Run", "Clear Blackrock Crash in 60 minutes or less.", 10);
         yield return (BlackrockUnder40, "Blackrock Crash: Lightning Run", "Clear Blackrock Crash in 40 minutes or less.", 25);
+        yield return (DoomWeek1Under60, "Doom in the Tomb (Week 1): Speed Run", "Clear Doom in the Tomb: Week 1 in 60 minutes or less.", 10);
+        yield return (DoomWeek1Under40, "Doom in the Tomb (Week 1): Lightning Run", "Clear Doom in the Tomb: Week 1 in 40 minutes or less.", 25);
+        yield return (DoomWeek2Under60, "Doom in the Tomb (Week 2): Speed Run", "Clear Doom in the Tomb: Week 2 in 60 minutes or less.", 10);
+        yield return (DoomWeek2Under40, "Doom in the Tomb (Week 2): Lightning Run", "Clear Doom in the Tomb: Week 2 in 40 minutes or less.", 25);
+        yield return (RoadToNorthrendNoBob, "Road to Northrend: Non-Stop Flight", "Clear Road to Northrend without visiting Aviator Bob.", 25);
+        yield return (RoadToNorthrendUnder60, "Road to Northrend: Speed Run", "Clear Road to Northrend in 60 minutes or less.", 10);
+        yield return (RoadToNorthrendUnder40, "Road to Northrend: Lightning Run", "Clear Road to Northrend in 40 minutes or less.", 25);
         yield return (AfterTie, "Solo Brawls: Second Chance", "Clear a Solo Brawl run after tying a boss fight in that run.", 25);
         yield return (ThreeClears, "Solo Brawls: Back for More", "Clear the same Solo Brawl run three times.", 25);
     }
@@ -458,6 +481,136 @@ internal static class CoopAchievements
     }
 }
 
+internal static class DuelsAchievements
+{
+    internal const string Mode = "duels-s1";
+    internal const int ProfessorWinsRequired = 5;
+    internal const int CasualMilestoneWins = 7;
+    internal const int HeroicMilestoneWins = 7;
+    internal const int HeroicFullRunWins = 12;
+    internal const int SingletonWinsRequired = 5;
+    internal const int WinsAfterSecondLossRequired = 3;
+    internal const int TripleMajorHeroPowersRequired = 3;
+    internal const string ForgedQuelDelar = "PVPDR_SCH_Active25";
+    internal const string HeroPowerCounterPrefix = "hp:";
+
+    internal const string AllFaculty = "duels-s1-all-faculty";
+    internal const string Tuition = "duels-s1-tuition";
+    internal const string HighStakes = "duels-s1-high-stakes";
+    internal const string Graduation = "duels-s1-graduation";
+    internal const string Flawless = "duels-s1-flawless";
+    internal const string SignHere = "duels-s1-sign-here";
+    internal const string OriginalWork = "duels-s1-original-work";
+    internal const string TripleMajor = "duels-s1-triple-major";
+    internal const string LastChance = "duels-s1-last-chance";
+    internal const string TwoForOne = "duels-s1-two-for-one";
+
+    internal const int FacultyCardBack = 208;
+    internal const int HeroicRunCardBack = 216;
+    internal const int HeroicFlawlessCardBack = 219;
+
+    internal static readonly (string Slug, string Class, string BaseHero, string HeroSkin, string Name, string FeatTitle)[] Heroes = {
+        ("turalyon", "PALADIN", "HERO_04", "PVPDR_Hero_Turalyon", "Turalyon", "Holier Than Homework"),
+        ("stelina", "DEMONHUNTER", "HERO_10", "PVPDR_Hero_Stelina", "Stelina", "Outcast of the Class"),
+        ("mozaki", "MAGE", "HERO_08", "PVPDR_Hero_Mozaki", "Mozaki", "Spell It Out"),
+        ("illucia", "PRIEST", "HERO_09", "PVPDR_Hero_Illucia", "Illucia", "Great Minds Steal Alike"),
+        ("omu", "DRUID", "HERO_06", "PVPDR_Hero_Omu", "Omu", "Branching Out"),
+        ("lilian", "ROGUE", "HERO_03", "PVPDR_Hero_Lilian", "Lilian", "Stab in the Dark"),
+        ("slate", "HUNTER", "HERO_05", "PVPDR_Hero_Slate", "Slate", "School of Hard Shots"),
+        ("willow", "WARLOCK", "HERO_07", "PVPDR_Hero_Willow", "Willow", "Summon the Principal"),
+        ("fireheart", "SHAMAN", "HERO_02", "PVPDR_Hero_Fireheart", "Fireheart", "Overloaded Schedule"),
+        ("rattlegore", "WARRIOR", "HERO_01", "PVPDR_Hero_Rattlegore", "Rattlegore", "RATTLEGOOOORE 101")
+    };
+
+    internal static string HeroFeat(string slug) => "duels-s1-" + slug;
+    internal static string HeroPowerCounterKey(string heroPowerId) => HeroPowerCounterPrefix + heroPowerId;
+    internal static bool IsFeat(string id) => id != null && id.StartsWith("duels-s1-", StringComparison.Ordinal);
+    internal static bool IsHeroSkin(string cardId) =>
+        cardId != null && Heroes.Any(hero => string.Equals(hero.HeroSkin, cardId, StringComparison.Ordinal));
+
+    internal static int DistinctHeroPowerWins(LocalRunSlot slot, string heroId)
+    {
+        if (slot?.Counters == null || string.IsNullOrEmpty(heroId)) return 0;
+        var distinct = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var counter in slot.Counters)
+        {
+            if (counter == null || !string.Equals(counter.HeroId, heroId, StringComparison.Ordinal)) continue;
+            if (counter.CounterId == null || !counter.CounterId.StartsWith(HeroPowerCounterPrefix, StringComparison.Ordinal)) continue;
+            if (counter.Value - counter.DebugValue > 0) distinct.Add(counter.CounterId);
+        }
+        return distinct.Count;
+    }
+
+#if ENGINE_SOURCE
+    internal static LocalDuelsFightFacts ExtractFightFacts(HistoryFacts history, int humanControllerId,
+        string signatureTreasure, IEnumerable<string> activeTreasures)
+    {
+        if (history == null) return null;
+        var activePool = activeTreasures == null
+            ? new HashSet<string>(StringComparer.Ordinal)
+            : new HashSet<string>(activeTreasures, StringComparer.Ordinal);
+        var distinctActive = new HashSet<string>(StringComparer.Ordinal);
+        bool playedSignature = false;
+        bool playedQuelDelar = false;
+        foreach (var play in history.Records.OfType<CardPlayedFact>())
+        {
+            if (play.ControllerId != humanControllerId || !play.DefinitionKnown) continue;
+            string cardId = Cards.FromAssetId(play.DbfId)?.Id ?? play.Definition.Materialize()?.Id;
+            if (string.IsNullOrEmpty(cardId)) continue;
+            if (!string.IsNullOrEmpty(signatureTreasure)
+                && string.Equals(cardId, signatureTreasure, StringComparison.Ordinal))
+                playedSignature = true;
+            if (string.Equals(cardId, ForgedQuelDelar, StringComparison.Ordinal))
+                playedQuelDelar = true;
+            if (activePool.Contains(cardId)
+                && !string.Equals(cardId, signatureTreasure, StringComparison.Ordinal))
+                distinctActive.Add(cardId);
+        }
+        return new LocalDuelsFightFacts {
+            PlayedSignatureTreasure = playedSignature,
+            DistinctActiveTreasuresPlayed = distinctActive.Count,
+            PlayedForgedQuelDelar = playedQuelDelar
+        };
+    }
+#endif
+
+    internal static LocalAchievementReward RewardFor(string featId)
+    {
+        const string Scholo = "SCHOLOMANCE";
+        const string Faire = "DARKMOON_FAIRE";
+        if (featId == AllFaculty) return new LocalAchievementReward(cardBackId: FacultyCardBack, expansionPacks: 3, expansionPackType: Scholo);
+        if (featId == Tuition) return new LocalAchievementReward(gold: 300);
+        if (featId == HighStakes) return new LocalAchievementReward(gold: 250, expansionPacks: 2, expansionPackType: Faire);
+        if (featId == Graduation) return new LocalAchievementReward(cardBackId: HeroicRunCardBack, expansionPacks: 3, expansionPackType: Faire);
+        if (featId == Flawless) return new LocalAchievementReward(gold: 500, cardBackId: HeroicFlawlessCardBack);
+        if (featId == SignHere) return new LocalAchievementReward(expansionPacks: 1, expansionPackType: Scholo);
+        if (featId == OriginalWork) return new LocalAchievementReward(dust: 200, expansionPacks: 1, expansionPackType: Scholo);
+        if (featId == TripleMajor) return new LocalAchievementReward(dust: 200, expansionPacks: 2, expansionPackType: Faire);
+        if (featId == LastChance) return new LocalAchievementReward(gold: 200, expansionPacks: 2, expansionPackType: Faire);
+        if (featId == TwoForOne) return new LocalAchievementReward(dust: 200, expansionPacks: 2, expansionPackType: Faire);
+        foreach (var hero in Heroes)
+            if (string.Equals(featId, HeroFeat(hero.Slug), StringComparison.Ordinal))
+                return new LocalAchievementReward(heroSkinId: hero.HeroSkin, expansionPacks: 1, expansionPackType: Scholo);
+        return new LocalAchievementReward();
+    }
+
+    internal static IEnumerable<(string Id, string Name, string Condition, int Points)> Feats()
+    {
+        foreach (var hero in Heroes)
+            yield return (HeroFeat(hero.Slug), hero.FeatTitle, "Reach 5 wins in a Duels run as " + hero.Name + ".", 10);
+        yield return (AllFaculty, "Faculty Meeting", "Reach 5 wins in a single Duels run with each of the 10 Season 1 heroes.", 50);
+        yield return (Tuition, "Tuition Waived", "Reach 7 wins in a Casual Duels run.", 25);
+        yield return (HighStakes, "Show Me the Money", "Reach 7 wins in a Heroic Duels run.", 25);
+        yield return (Graduation, "A Faire Fight", "Win a Heroic Duels run with 12 victories.", 50);
+        yield return (Flawless, "No Red Ink", "Finish a Heroic Duels run at 12–0.", 50);
+        yield return (SignHere, "Sign Here, Please", "Win a Duels match in which you played your Signature Treasure.", 5);
+        yield return (OriginalWork, "No Copying!", "Reach 5 wins in a Duels run with no duplicate cards in your deck.", 25);
+        yield return (TripleMajor, "Triple Major", "Win a match with each of one hero's three different Hero Powers across Duels runs.", 25);
+        yield return (LastChance, "Grading on a Curve", "Win 3 matches in the same Duels run after suffering your second loss.", 25);
+        yield return (TwoForOne, "Some Assembly Required", "Win a Duels match after playing two different Active Treasures, or after playing the forged Quel'Delar.", 25);
+    }
+}
+
 internal static class TavernBrawlAchievements
 {
     internal const string CavalcadeMode = "cavalcade";
@@ -633,20 +786,23 @@ internal static class LocalAchievementCatalog
         .Concat(CoopAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, CoopAchievements.RewardFor(feat.Id))))
         .Concat(TavernBrawlAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, TavernBrawlAchievements.RewardFor(feat.Id))))
         .Concat(BossBrawlAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, BossBrawlAchievements.RewardFor(feat.Id))))
-        .Concat(RumbleRunAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, RumbleRunAchievements.RewardFor(feat.Id)))).ToArray();
+        .Concat(RumbleRunAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, RumbleRunAchievements.RewardFor(feat.Id))))
+        .Concat(DuelsAchievements.Feats().Select(feat => A(feat.Id, feat.Name, feat.Condition, DuelsAchievements.RewardFor(feat.Id)))).ToArray();
 
     internal static bool IsArenaFeat(string id) => id != null && id.StartsWith("arena-", StringComparison.Ordinal);
 
     internal static bool IsRunFeat(string id) => DungeonRunAchievements.IsFeat(id) || MonsterHuntAchievements.IsFeat(id)
         || SoloBrawlAchievements.IsFeat(id) || DalaranHeistAchievements.IsFeat(id)
         || TombsOfTerrorAchievements.IsFeat(id) || RumbleRunAchievements.IsFeat(id) || CoopAchievements.IsFeat(id)
-        || TavernBrawlAchievements.IsFeat(id) || BossBrawlAchievements.IsFeat(id);
+        || TavernBrawlAchievements.IsFeat(id) || BossBrawlAchievements.IsFeat(id)
+        || DuelsAchievements.IsFeat(id);
 
     internal static bool IsSyntheticHeroSkin(string cardId) =>
         MonsterHuntAchievements.IsHeroSkin(cardId) || SoloBrawlAchievements.IsHeroSkin(cardId)
         || DalaranHeistAchievements.IsHeroSkin(cardId) || TombsOfTerrorAchievements.IsHeroSkin(cardId)
         || RumbleRunAchievements.IsHeroSkin(cardId) || DungeonRunAchievements.IsHeroSkin(cardId) || CoopAchievements.IsHeroSkin(cardId)
-        || BossBrawlAchievements.IsHeroSkin(cardId);
+        || BossBrawlAchievements.IsHeroSkin(cardId)
+        || DuelsAchievements.IsHeroSkin(cardId);
 
     internal static IReadOnlyList<LocalAchievementDefinition> All => Definitions.Select(x => x.Copy()).ToArray();
 
@@ -733,6 +889,14 @@ public sealed class LocalCoopFeatUnlock
 }
 
 public sealed class LocalBossBrawlFeatUnlock
+{
+    public string Id;
+    public string UnlockedUtc;
+    public bool Shown;
+    public bool Unclaimed;
+}
+
+public sealed class LocalDuelsFeatUnlock
 {
     public string Id;
     public string UnlockedUtc;

@@ -415,6 +415,10 @@ internal static class UniversalInputManager
 {
     public static bool UsePhoneUI;
 }
+internal static class LocalNativeText
+{
+    public static string ClientLocale() => null;
+}
 // Feats needs the Unity client; this double carries the drawer flag and label NativeHomeUI reads.
 internal static class NativeAchievements
 {

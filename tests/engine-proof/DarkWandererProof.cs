@@ -105,6 +105,9 @@ internal static class DarkWandererProof
             "Starting Visions emit FULL_ENTITY directly in Zone.SECRET with SECRET=1 and CLASS=WARRIOR for red orbs and hover");
         Check(!DarkWandererRules.EnteredSecretCowLevel(g) && DarkWandererCards.CowKingDeck.Count == 45,
             "The encounter begins outside the Cow Level with a 45-card replacement deck");
+        var snap = Game.LoadSnapshot(g.SaveSnapshot());
+        Check(snap.Player2.SecretZone.Count == 3 && !DarkWandererRules.EnteredSecretCowLevel(snap),
+            "The 2017 encounter setup survives a snapshot round-trip");
         g.Process(EndTurnTask.Any(g.Player1));
         boss.BaseMana = 10;
         boss.UsedMana = 0;

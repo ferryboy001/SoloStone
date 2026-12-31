@@ -1116,7 +1116,7 @@ IReadOnlyList<(int boosterId, int count)> PackStacks((string type, int count)[] 
 Check(PackStacks(Array.Empty<(string, int)>()).Count == 0, "empty inventory projects no booster stacks");
 var allPackTypes = new[] { FairPackRules.Legacy }.Concat(FairPackRules.PackTypes).ToArray();
 foreach (int boosterId in allPackTypes.Select(FairPackRules.NativeBoosterId)
-    .Concat(new[] { 975, 1047, 1057, -1, 0, 2, 629, int.MaxValue }).Distinct())
+    .Concat(new[] { -1, 0, 2, 629, int.MaxValue }).Distinct())
 foreach (bool probeActive in new[] { false, true })
 foreach (bool nativeOpenable in new[] { false, true })
 {
@@ -1130,8 +1130,8 @@ foreach (bool nativeOpenable in new[] { false, true })
 }
 Check((string)Call("PackTypeForBooster", 975) == "EMERALD_DREAM"
     && (string)Call("PackTypeForBooster", 1047) == "ESCAPEFROM_VIOLET_HOLD"
-    && !FairPackRules.IsKnown("BE") && Call("PackTypeForBooster", 1057) == null,
-    "release fixtures include active EDR/JAIL and exclude inactive BE");
+    && FairPackRules.IsKnown("BE") && (string)Call("PackTypeForBooster", 1057) == "BE",
+    "release fixtures include active EDR, JAIL and Black Empire boosters");
 var mixedPacks = allPackTypes.Select((packType, index) => (packType, index + 2)).Reverse().ToArray();
 var mixedStacks = PackStacks(mixedPacks);
 var expectedStacks = mixedPacks.Reverse().Select(pack => (FairPackRules.NativeBoosterId(pack.packType), pack.Item2));

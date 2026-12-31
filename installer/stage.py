@@ -67,7 +67,7 @@ def outside_checkout(path):
 
 
 def run(command, **kwargs):
-    result = subprocess.run(command, capture_output=True, text=True, **kwargs)
+    result = subprocess.run(command, capture_output=True, text=True, errors='replace', **kwargs)
     if result.returncode != 0:
         tail = '\n'.join((result.stdout + result.stderr).strip().splitlines()[-25:])
         fail('command failed (exit %d): %s\n%s' % (result.returncode, ' '.join(map(str, command[:4])), tail))
@@ -143,7 +143,7 @@ def reference_properties(references):
     return ['-p:GameReferences=' + str(Path(references) / 'game'), '-p:BepInExReferences=' + str(Path(references) / 'bepinex')]
 
 
-def build_plugin(dotnet, work, out, hooks=False, references=None):
+def build_plugin(dotnet, work, out, hooks=False, references=None, loader=None):
     """The installer-flavoured plugin (Installer=true, owned engine source). plugin/ itself is not touched.
     Debug, as engine/README.md says to ship it: Debug keeps the shipped engine's exception semantics."""
     run([dotnet, 'build', str(PRODUCT / 'plugin' / 'OfflineProbe.csproj'), '-c', 'Debug', '-p:EngineSource=true', '-p:Installer=true',
@@ -172,7 +172,11 @@ def build_plugin(dotnet, work, out, hooks=False, references=None):
         if len(baseline) != 1:
             fail('Expected exactly one default plugin build, found %d' % len(baseline))
         shutil.copy2(baseline[0], out.parent / 'default-plugin-baseline.dll')  # kept beside plugin/, so it never reaches a payload
-        print(run([dotnet, str(tests), 'tool', 'mono-guard', str(out / 'SoloStone.Plugin.dll'), str(baseline[0]), str(INSTALLER / 'mono-assumed.txt'), str(references or PRODUCT / 'references')]).strip())
+        guard = [dotnet, str(tests), 'tool', 'mono-guard', str(out / 'SoloStone.Plugin.dll'),
+                 str(baseline[0]), str(INSTALLER / 'mono-assumed.txt'), str(references or PRODUCT / 'references')]
+        if loader is not None:
+            guard.append(str(loader / 'BepInEx' / 'unstripped_corlib'))
+        print(run(guard).strip())
 
 
 def legal_root():
@@ -301,15 +305,16 @@ def stage_folder(dotnet, out, args, plugin_dir=None):
         _remove_owned_deck_dir(out / 'deck')
     else:
         build_deck_launcher(dotnet, work / 'deck', out, hooks=args.hooks)
-    if plugin_dir:
-        shutil.copytree(plugin_dir, out / 'plugin', dirs_exist_ok=True)
-    else:
-        build_plugin(dotnet, work / 'plugin', out / 'plugin', args.hooks, getattr(args, 'references', '') or None)
+    loader = out / 'loader'
     try:
-        loader_inputs.fetch(out / 'loader', args.loader_cache or None)
+        loader_inputs.fetch(loader, args.loader_cache or None)
         loader_inputs.check_notice()
     except loader_inputs.Refused as error:
         fail('loader files: ' + str(error))
+    if plugin_dir:
+        shutil.copytree(plugin_dir, out / 'plugin', dirs_exist_ok=True)
+    else:
+        build_plugin(dotnet, work / 'plugin', out / 'plugin', args.hooks, getattr(args, 'references', '') or None, loader)
     release = {'schema': 1, 'version': args.version, 'saveSchema': save_schema(), 'sourceRevision': source_revision()}
     (out / 'release.json').write_text(json.dumps(release, indent=1) + '\n', encoding='ascii')
     shutil.copy2(INSTALLER / 'NOTICE.txt', out / 'NOTICE.txt')

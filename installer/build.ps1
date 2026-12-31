@@ -161,7 +161,7 @@ if ($Staged) {
     Run-Dotnet (@('build',"$product\plugin\OfflineProbe.csproj",'-c','Debug','-p:EngineSource=true','-p:NuGetAudit=false','--artifacts-path',"$out\plugin-default")+$referenceInputs)
     $baseline=@(Get-ChildItem -LiteralPath "$out\plugin-default\bin\OfflineProbe" -Filter HSNativeUIProbe.dll -Recurse)
     if ($baseline.Count -ne 1) { throw 'Expected exactly one default plugin build' }
-    Run-Dotnet @('run','--project',"$PSScriptRoot\SoloStone.Launcher.Tests",'-c','Release','--','tool','mono-guard',$plugin,$baseline[0].FullName,"$PSScriptRoot\mono-assumed.txt",$(if ($References) { $refRoot } else { "$product\references" }))
+    Run-Dotnet @('run','--project',"$PSScriptRoot\SoloStone.Launcher.Tests",'-c','Release','--','tool','mono-guard',$plugin,$baseline[0].FullName,"$PSScriptRoot\mono-assumed.txt",$(if ($References) { $refRoot } else { "$product\references" }),"$LoaderRoot\BepInEx\unstripped_corlib")
     $engine=Join-Path (Split-Path $plugin) 'SabberStoneCore.dll'
     $revision=(& git -C $product rev-parse HEAD).Trim()
     if($LASTEXITCODE -ne 0) { throw 'Cannot identify source revision' }

@@ -80,6 +80,18 @@ namespace SoloStone
                 return QueryFullProcessImageName(handle,0,path,ref length)?path.ToString():null;
             } finally { SandboxIdentity.CloseHandle(handle); }
         }
+        internal static bool RunningAppLauncher(string appDir) {
+            string expectedExe=Path.Combine(Safety.Canonical(appDir),"SoloStone.exe");
+            int selfId=Process.GetCurrentProcess().Id;
+            foreach(var process in Process.GetProcessesByName("SoloStone")) {
+                using(process) {
+                    if(process.Id==selfId) continue;
+                    string path=ImagePath(process);
+                    if(path==null || Safety.Same(path,expectedExe)) return true;
+                }
+            }
+            return false;
+        }
         internal static void RequireIdle(string root=null,bool maintenance=false) { foreach(string failure in IdleFailures(root,maintenance)) throw new InvalidOperationException(failure); }
         internal static string[] Executables(InstallRecord record) => Safety.Tree(record.Client)
             .Where(p=>p.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)).OrderBy(p=>p,StringComparer.OrdinalIgnoreCase).ToArray();
@@ -226,7 +238,8 @@ namespace SoloStone
                 Process game;
                 try { game=isolated?WindowsSandbox.Start(record,start):Process.Start(start); }
                 catch { LaunchGrant.Remove(reports); throw; }
-                using(var client=game) {
+                using(var client=game)
+                using(var speech=isolated ? ContainerSpeech.Start(reports,run,record.Client) : null) {
                     string identity=WindowsIdentity.GetCurrent().Name;
                     bool timedOut;
                     if(!WaitMarker(client,Path.Combine(reports,"plugin-loaded.txt"),lines=>lines.Length>=2 && lines[0]==run && lines[1]==identity,engine.MarkerSeconds(),out timedOut,()=>ClientCheckFile.Holding(reports,run),bootLog)) {
@@ -238,7 +251,12 @@ namespace SoloStone
                         bool repairRules=false;
                         string stop=LaunchStop.Message(timedOut,exitCode,code=>ExitMessage(code,reports,run,record,isolated,()=>repairRules=true));
                         if(stop==LaunchStop.NoConfirmMessage)
-                            InstallerLog.Write(record.Root,LoaderHygiene.FormatNoConfirmDiagnostics(record.Client,started,record.Payload?.Files?.Keys));
+                            InstallerLog.Write(record.Root,LoaderHygiene.FormatNoConfirmDiagnostics(record.Client,started,record.Payload?.Files?.Keys,Path.Combine(reports,"Unity.log")));
+                        else {
+                            InstallerLog.Write(record.Root,"Launch stopped (timedOut="+timedOut+", exitCode="+(exitCode?.ToString()??"none")+", stage="+StartupStage.Last(reports,run)+"): "+stop);
+                            if(timedOut || exitCode==Health.ExitStartupError)
+                                InstallerLog.Write(record.Root,LoaderHygiene.FormatNoConfirmDiagnostics(record.Client,started,record.Payload?.Files?.Keys,Path.Combine(reports,"Unity.log")));
+                        }
                         stop+=" Last stage: "+StartupStage.Last(reports,run)+".";
                         if(!timedOut && exitCode==0) {
                             string upgradeHint=engine.UnconfirmedUpgradeMessage(reports,run,record.Client,started);

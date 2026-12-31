@@ -182,6 +182,9 @@ internal static class AchievementExclusiveCosmetics
         new AchievementExclusiveCosmetic(179, "Heroic Tombs"),
         new AchievementExclusiveCosmetic(65, "Secret Level"),
         new AchievementExclusiveCosmetic(379, "Diablo Lilith"),
+        new AchievementExclusiveCosmetic(208, "Kel'Thuzad"),
+        new AchievementExclusiveCosmetic(216, "Sideshow Glow"),
+        new AchievementExclusiveCosmetic(219, "Year of the Phoenix"),
         new AchievementExclusiveCosmetic("HERO_11n", "Zombie Queen Scarlet", "HERO_11"),
         new AchievementExclusiveCosmetic("HERO_10bm", "Gunglaive Kurtrus", "HERO_10"),
         new AchievementExclusiveCosmetic("HERO_06k", "Guff Runetotem", "HERO_06"),
@@ -249,7 +252,17 @@ internal static class AchievementExclusiveCosmetics
         new AchievementExclusiveCosmetic("TRLA_202h", "Captain Hooktusk", "HERO_03"),
         new AchievementExclusiveCosmetic("TRLA_201h", "Zentimo", "HERO_02"),
         new AchievementExclusiveCosmetic("TRLA_206h", "High Priestess Jeklik", "HERO_07"),
-        new AchievementExclusiveCosmetic("TRLA_200h", "War Master Voone", "HERO_01")
+        new AchievementExclusiveCosmetic("TRLA_200h", "War Master Voone", "HERO_01"),
+        new AchievementExclusiveCosmetic("PVPDR_Hero_Turalyon", "Turalyon", "HERO_04"),
+        new AchievementExclusiveCosmetic("PVPDR_Hero_Stelina", "Stelina", "HERO_10"),
+        new AchievementExclusiveCosmetic("PVPDR_Hero_Mozaki", "Mozaki", "HERO_08"),
+        new AchievementExclusiveCosmetic("PVPDR_Hero_Illucia", "Illucia", "HERO_09"),
+        new AchievementExclusiveCosmetic("PVPDR_Hero_Omu", "Omu", "HERO_06"),
+        new AchievementExclusiveCosmetic("PVPDR_Hero_Lilian", "Lilian", "HERO_03"),
+        new AchievementExclusiveCosmetic("PVPDR_Hero_Slate", "Slate", "HERO_05"),
+        new AchievementExclusiveCosmetic("PVPDR_Hero_Willow", "Willow", "HERO_07"),
+        new AchievementExclusiveCosmetic("PVPDR_Hero_Fireheart", "Fireheart", "HERO_02"),
+        new AchievementExclusiveCosmetic("PVPDR_Hero_Rattlegore", "Rattlegore", "HERO_01")
     });
 
     static AchievementExclusiveCosmetics()
@@ -257,7 +270,7 @@ internal static class AchievementExclusiveCosmetics
         var rewardIds = LocalAchievementCatalog.All.Select(row => row.Reward)
             .Where(row => row.CardBackId > 0 || row.HeroSkinId != null)
             .Select(row => row.CardBackId > 0 ? "cardback-" + row.CardBackId : "heroskin-" + row.HeroSkinId);
-        if (All.Count != 80 || All.Count(row => row.Kind == "CardBack") != 12 || All.Count(row => row.Kind == "HeroSkin") != 68
+        if (All.Count != 93 || All.Count(row => row.Kind == "CardBack") != 15 || All.Count(row => row.Kind == "HeroSkin") != 78
             || All.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count() != All.Count
             || All.Any(row => string.IsNullOrWhiteSpace(row.Name) || row.Kind == "CardBack" && row.CardBackId <= 0
                 || row.Kind == "HeroSkin" && (!LocalCoreProgression.Heroes.Contains(row.Class) || string.IsNullOrWhiteSpace(row.HeroSkinId)))
@@ -946,6 +959,7 @@ public sealed partial class LocalProfile
         foreach (var row in profile.CoopFeatUnlocks ?? Enumerable.Empty<LocalCoopFeatUnlock>()) Apply(row?.Id);
         foreach (var row in profile.TavernBrawlFeatUnlocks ?? Enumerable.Empty<LocalTavernBrawlFeatUnlock>()) Apply(row?.Id);
         foreach (var row in profile.BossBrawlFeatUnlocks ?? Enumerable.Empty<LocalBossBrawlFeatUnlock>()) Apply(row?.Id);
+        foreach (var row in profile.DuelsFeatUnlocks ?? Enumerable.Empty<LocalDuelsFeatUnlock>()) Apply(row?.Id);
         return changed;
     }
     // Native GetHeroPremium: the vanilla hero shows Golden whenever a Golden copy is owned;
@@ -1829,6 +1843,7 @@ public sealed partial class LocalProfile
         foreach (var row in p.CoopFeatUnlocks ?? Enumerable.Empty<LocalCoopFeatUnlock>()) AddFeatCosmetics(row?.Id);
         foreach (var row in p.TavernBrawlFeatUnlocks ?? Enumerable.Empty<LocalTavernBrawlFeatUnlock>()) AddFeatCosmetics(row?.Id);
         foreach (var row in p.BossBrawlFeatUnlocks ?? Enumerable.Empty<LocalBossBrawlFeatUnlock>()) AddFeatCosmetics(row?.Id);
+        foreach (var row in p.DuelsFeatUnlocks ?? Enumerable.Empty<LocalDuelsFeatUnlock>()) AddFeatCosmetics(row?.Id);
         // #602 bonus post-game drops: the settled match receipt itself is the cosmetic's provenance.
         foreach (var match in p.Matches)
         {

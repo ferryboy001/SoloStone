@@ -72,6 +72,8 @@ internal static class Program
         RumbleRunChecks.Run(shipped.Single(d => d.Id == RumbleRunCatalog.Id), Check);
         LeagueRevivalRunRules(shipped.Single(d => d.Id == "loe-revival"));
         BlackrockCrashRunRules(shipped.Single(d => d.Id == "blackrock-crash"));
+        DoomInTheTombRunRules(shipped.Single(d => d.Id == "doom-in-the-tomb-1"), shipped.Single(d => d.Id == "doom-in-the-tomb-2"));
+        RoadToNorthrendRunRules(shipped.Single(d => d.Id == "road-to-northrend"));
         ChapterRouting(shipped);
         ChooserRouting(shipped);
         DuelsSeason0Rules();
@@ -237,9 +239,8 @@ internal static class Program
         // with nothing admitted are skipped. Public builds refuse (checked above for every definition that is not ready).
         RunAdmission lootAdmission = RunAdmission.Evaluate(loot, Playable, Labelled, RunClassCards.ClassCards);
         var magePool = lootAdmission.Pool(loot.Bucket("mage-unique"));
-        Check(!magePool.Contains("BE_257"), "Mage Unique excludes unreleased Thaw From Ice");
-        Check(new[] { "KAR_009", "EDR_804", "BE_EVENT_101" }.All(magePool.Contains),
-            "Mage Unique includes historical, active Standard and active extra cards");
+        Check(new[] { "KAR_009", "EDR_804", "BE_257", "BE_EVENT_101" }.All(magePool.Contains),
+            "Mage Unique includes historical, active Standard, Black Empire and active extra cards");
         foreach (var extra in new[] { "BE_036", "BE_EVENT_100", "BE_EVENT_101", "BE_EVENT_102" }.Select(EngineCards.FromId))
             Check(RunClassCards.ClassCards(extra.Class.ToString()).Contains(extra.Id), extra.Id + " remains eligible for its class");
         // #481: class-pool buckets never offer the retail-banned groups (quests, Fabled, Old Gods, three-rune) nor
@@ -1553,6 +1554,113 @@ internal static class Program
         Check(run.Status == RunStatus.Won && run.Defeated.Count == 8, "blackrock-crash: Round 8 win completes the 8-boss run");
         Check(brc.EarnedCardBacks(cls => cls == "WARRIOR" ? 1 : 0).SequenceEqual(new[] { 19 }),
             "blackrock-crash: firstClear awards Ragnaros card back (19) on single-class clear");
+    }
+
+    private static void DoomInTheTombRunRules(RunDefinition week1, RunDefinition week2)
+    {
+        var adm1 = RunAdmission.Evaluate(week1, Playable, Labelled);
+        var adm2 = RunAdmission.Evaluate(week2, Playable, Labelled);
+        Check(adm1.IsReady, "doom-in-the-tomb-1: full admission passes (" + string.Join("; ", adm1.Problems()) + ")");
+        Check(adm2.IsReady, "doom-in-the-tomb-2: full admission passes (" + string.Join("; ", adm2.Problems()) + ")");
+        Check(week1.Rounds.Count == 8 && week1.Classes.Count == 5 && week1.Bosses.Count == 8,
+            "doom-in-the-tomb-1: 8 rounds, 5 E.V.I.L. heroes, 8 bosses");
+        Check(week2.Rounds.Count == 8 && week2.Classes.Count == 9 && week2.Bosses.Count == 8,
+            "doom-in-the-tomb-2: 8 rounds, 9 heroes (5 E.V.I.L. + 4 Explorers), 8 bosses");
+        Check(week1.Client.Adventure == 598 && week1.Client.Scenario == 3529 && week1.Client.Wing == 2358,
+            "doom-in-the-tomb-1: native client shell ids (598/3529/2358)");
+        Check(week2.Client.CloneAdventureFrom == 598 && week2.Client.Scenario == 3530,
+            "doom-in-the-tomb-2: cloned shell ids from 598 with scenario 3530");
+
+        string[] w1Bosses = { "ichabod", "isiset", "setesh", "totally-normal-jar", "colossus-of-the-sun", "ammunae", "dark-ritualist-zafarr", "headless-horseman" };
+        string[] w2Bosses = { "pillager-drasar", "kham", "trap-room", "octosari", "lich-bazhial", "kasmut", "sothis", "headless-horseman" };
+        int[] expectedHealth = { 20, 20, 25, 25, 30, 30, 35, 40 };
+        int[] expectedSquashlings = { 0, 0, 1, 1, 1, 1, 2, 2 };
+
+        void PlayRoute(RunDefinition def, RunAdmission adm, string cls, string hero, string[] bosses, string label)
+        {
+            var engine = new RunEngine(adm);
+            var run = engine.Start(cls, hero, 42);
+            for (int i = 0; i < bosses.Length; i++)
+            {
+                Check(run.NextBoss == bosses[i], $"{label} round {i + 1}: expected boss {bosses[i]}, got {run.NextBoss}");
+                var spec = engine.NextEncounter(run).ToSpec(def);
+                Check(spec.PlayerStartingHealth == expectedHealth[i], $"{label} round {i + 1}: player health {expectedHealth[i]}");
+                int squashlings = spec.NpcBoard?.Count(id => id == "TB_HeadlessHorseman_002") ?? 0;
+                Check(squashlings == expectedSquashlings[i], $"{label} round {i + 1}: expected {expectedSquashlings[i]} Squashling(s), got {squashlings}");
+                Check(spec.FirstPlayer == 1 && !spec.NpcCoin, $"{label} round {i + 1}: player first, no boss Coin");
+                engine.ResolveFight(run, RunFightResult.Won);
+                while (run.Offer != null) engine.Choose(run, 0);
+            }
+            Check(run.Status == RunStatus.Won && run.Defeated.Count == 8, $"{label}: Round 8 win completes the 8-boss run");
+        }
+
+        PlayRoute(week1, adm1, "WARRIOR", "TB_TempleOutrun_BoomH", w1Bosses, "doom-in-the-tomb-1");
+        PlayRoute(week2, adm2, "DRUID", "TB_TempleOutrun_Elise", w2Bosses, "doom-in-the-tomb-2");
+    }
+
+    private static void RoadToNorthrendRunRules(RunDefinition def)
+    {
+        var adm = RunAdmission.Evaluate(def, Playable, Labelled);
+        Check(adm.IsReady, "road-to-northrend: full admission passes (" + string.Join("; ", adm.Problems()) + ")");
+        Check(def.Rounds.Count == 8 && def.Classes.Count == 4 && def.Bosses.Count == 10 && def.Taverns.Count == 1,
+            "road-to-northrend: 8 rounds, 4 Explorers, 9 route bosses + Aviator Bob, 1 loss tavern");
+        Check(def.Client.Adventure == 600 && def.Client.Scenario == 3553 && def.Client.Wing == 2367,
+            "road-to-northrend: native client shell ids (600/3553/2367)");
+
+        string[] sharedBosses = { "renos-junkpile", "orgrimmar-guard", "primodino", "white-king", "bookmaster-bae-chao", "tak-nozwhisker", "murgatha" };
+        int[] expectedHealth = { 20, 20, 25, 25, 30, 30, 35, 40 };
+
+        // 1. Reno full clear: starts with Arcane Craftiness, switches to Practice after Round 1, faces Finley in Round 8.
+        var engine = new RunEngine(adm);
+        var reno = engine.Start("MAGE", "TB_RoadToNR_Reno", 42);
+        Check(reno.CurrentHeroPowerId == "ULDA_Reno_HP3", "road-to-northrend: Reno starts Round 1 with Arcane Craftiness");
+        for (int i = 0; i < 8; i++)
+        {
+            string expectedBoss = i < 7 ? sharedBosses[i] : "finley-gurubashi";
+            Check(reno.NextBoss == expectedBoss, $"road-to-northrend Reno round {i + 1}: expected {expectedBoss}, got {reno.NextBoss}");
+            var spec = engine.NextEncounter(reno).ToSpec(def);
+            Check(spec.PlayerStartingHealth == expectedHealth[i], $"road-to-northrend Reno round {i + 1}: player health {expectedHealth[i]}");
+            Check(spec.PlayerHeroPower == (i == 0 ? "ULDA_Reno_HP3" : "TB_RoadToNR_RenoHP"),
+                $"road-to-northrend Reno round {i + 1}: expected hero power {(i == 0 ? "ULDA_Reno_HP3" : "TB_RoadToNR_RenoHP")}, got {spec.PlayerHeroPower}");
+            Check(spec.FirstPlayer == 1 && !spec.NpcCoin, $"road-to-northrend Reno round {i + 1}: player first, no boss Coin");
+            engine.ResolveFight(reno, RunFightResult.Won);
+            while (reno.Offer != null) engine.Choose(reno, 0);
+        }
+        Check(reno.Status == RunStatus.Won && reno.Defeated.Count == 8 && reno.Losses == 0,
+            "road-to-northrend: Reno completes 8-boss run without visiting Bob");
+
+        // 2. Finley branch: faces Elise in Round 8; test tie retry + Aviator Bob loss detour (continue) + GoHome (end run).
+        var finley = engine.Start("PALADIN", "TB_RoadToNR_Finley", 99);
+        Check(finley.CurrentHeroPowerId == "TB_RoadToNR_Finley_HP", "road-to-northrend: Finley starts with TB_RoadToNR_Finley_HP");
+        // Tie on Round 1 retries Reno's Junkpile without visiting Bob.
+        engine.ResolveFight(finley, RunFightResult.Tied);
+        Check(finley.Status == RunStatus.Active && finley.PendingTavernId == null && finley.NextBoss == "renos-junkpile" && finley.Losses == 0 && finley.HadTie,
+            "road-to-northrend: tie retries same boss without Bob detour");
+        // Loss on Round 1 routes to Aviator Bob (scenario 3555).
+        engine.ResolveFight(finley, RunFightResult.Lost);
+        Check(finley.Status == RunStatus.Active && finley.PendingTavernId == "aviator-bob" && finley.NextBoss == "renos-junkpile" && finley.Losses == 1,
+            "road-to-northrend: loss routes to Aviator Bob and keeps NextBoss");
+        var bobSpec = engine.NextEncounter(finley).ToSpec(def);
+        Check(bobSpec.MissionId == 3555 && bobSpec.NpcHero == "TB_RoadToNR_Bob" && bobSpec.SkipMulligan && !bobSpec.NpcCoin,
+            "road-to-northrend: Aviator Bob stages scenario 3555 as tavern");
+        Check(def.CanPlay(3555, finley, Array.Empty<string>()), "road-to-northrend: CanPlay accepts scenario 3555 when Bob is pending");
+        // Continuing from Bob returns to Reno's Junkpile with no duplicate rewards.
+        engine.ResolveFight(finley, RunFightResult.Won);
+        Check(finley.Status == RunStatus.Active && finley.PendingTavernId == null && finley.NextBoss == "renos-junkpile" && finley.Offer == null && finley.BossesDefeated == 0,
+            "road-to-northrend: continuing from Bob returns to same boss without rewards");
+        // Win through Round 7 -> Round 8 is Elise.
+        for (int i = 0; i < 7; i++)
+        {
+            engine.ResolveFight(finley, RunFightResult.Won);
+            while (finley.Offer != null) engine.Choose(finley, 0);
+        }
+        Check(finley.NextBoss == "elise-gurubashi", "road-to-northrend: Finley faces Elise in Round 8");
+        // Lose Round 8 -> Aviator Bob -> play GoHome (Lost in tavern) ends run cleanly.
+        engine.ResolveFight(finley, RunFightResult.Lost);
+        Check(finley.PendingTavernId == "aviator-bob" && finley.Losses == 2, "road-to-northrend: second loss routes to Bob again");
+        engine.ResolveFight(finley, RunFightResult.Lost);
+        Check(finley.Status == RunStatus.Lost && finley.LostTo == "elise-gurubashi" && finley.PendingTavernId == null,
+            "road-to-northrend: GoHome in Aviator Bob ends run as Lost");
     }
 
     private static void ChapterRouting(List<RunDefinition> shipped)

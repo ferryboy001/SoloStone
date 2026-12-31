@@ -1085,6 +1085,28 @@ static partial class Program
         mercs.Engine().RestoreBackup(mercsRollback.BackupId);
         Check(File.ReadAllText(mercsPath) == ProfileXml(35) && mercs.Engine().Rollback().Outcome == RollbackOutcome.Done,
             "original V35 backup allows rollback");
+
+        // V37 adds Wizard Duels Season 1 feats, PVPDR_Hero_* skins, card backs 208/216/219, and DuelsFeatUnlocks;
+        // a V36 build rejects those cosmetics and ledgers, so a V37 save must stop every rollback to V36.
+        var duelsFeats=NewFixture(temp,profile:ProfileXml(36),saveSchema:36);
+        Check(Update(duelsFeats,"2.5.0",37).Outcome==UpdateOutcome.Swapped,"swap from V36 to Duels feats V37");
+        string duelsFeatsCode=duelsFeats.Code, duelsFeatsPath=Path.Combine(duelsFeats.Saves,"profile.xml");
+        string duelsFeatsSave=ProfileXml(37).Replace("</LocalProfileData>",
+            "<DuelsFeatUnlocks><LocalDuelsFeatUnlock><Id>duels-s1-mozaki</Id>"
+            +"<UnlockedUtc>2026-12-31T00:00:00.0000000Z</UnlockedUtc><Shown>true</Shown></LocalDuelsFeatUnlock></DuelsFeatUnlocks>"
+            +"<OwnedHeroSkins><string>PVPDR_Hero_Mozaki</string></OwnedHeroSkins></LocalProfileData>");
+        File.WriteAllText(duelsFeatsPath,duelsFeatsSave);
+        var duelsFeatsTimeout=duelsFeats.Engine().ReportHealth(HealthOutcome.RetryLater,"First start timed out.");
+        Check(!duelsFeatsTimeout.Restored && duelsFeats.Engine().JournalActive && duelsFeats.Code==duelsFeatsCode && File.ReadAllText(duelsFeatsPath)==duelsFeatsSave,
+            "a V37 Duels feats save blocks automatic rollback to V36");
+        var duelsFeatsRollback=duelsFeats.Engine().Rollback();
+        Check(duelsFeatsRollback.Outcome==RollbackOutcome.SaveSchemaTooNew && duelsFeatsRollback.OffersBackup
+            && new Backups(duelsFeats.Root).Verified(duelsFeatsRollback.BackupId).SaveSchema==36
+            && duelsFeats.Code==duelsFeatsCode && File.ReadAllText(duelsFeatsPath)==duelsFeatsSave,
+            "manual rollback offers the V36 backup and leaves the V37 Duels feats save intact");
+        duelsFeats.Engine().RestoreBackup(duelsFeatsRollback.BackupId);
+        Check(File.ReadAllText(duelsFeatsPath)==ProfileXml(36) && duelsFeats.Engine().Rollback().Outcome==RollbackOutcome.Done,
+            "the original V36 backup allows rollback");
         // The same number on both sides is what lets a rollback through: two releases sharing V21 roll back over each other's save.
         var sameNumber=NewFixture(temp,profile:ProfileXml(21),saveSchema:21);
         Check(Update(sameNumber,"2.0.0",21).Outcome==UpdateOutcome.Swapped,"swap between two V21 releases");

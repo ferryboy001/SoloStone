@@ -78,7 +78,8 @@ namespace SabberStoneCore.Model.Snapshots
             .Concat(new[] { typeof(Actions.RunDeckMutation), typeof(Actions.RunDeckMutationKind) })
             .Concat(new[] { typeof(HeistProgressFact), typeof(HeistProgressKind) })
             .Concat(new[] { typeof(Tasks.PlayerTasks.ActivateTitanTask), typeof(Tasks.PlayerTasks.ForgeCardTask) })
-            .Concat(new[] { typeof(Tasks.PlayerTasks.LaunchStarshipTask), typeof(StarshipLaunchedFact) }).ToArray();
+            .Concat(new[] { typeof(Tasks.PlayerTasks.LaunchStarshipTask), typeof(StarshipLaunchedFact) })
+            .Concat(new[] { typeof(CardStatOverride), typeof(Tasks.SimpleTasks.AddGeneratedToDeckTask) }).ToArray();
         private static readonly string[] Namespaces = {
             "SabberStoneCore.Model", "SabberStoneCore.Model.Entities", "SabberStoneCore.Model.Zones",
             "SabberStoneCore.Config", "SabberStoneCore.Enums", "SabberStoneCore.Enchants",

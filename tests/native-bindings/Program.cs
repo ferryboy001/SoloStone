@@ -7,8 +7,7 @@ using System.Reflection.Metadata.Ecma335;
 using System.Text.RegularExpressions;
 
 // Inspect metadata and rewrite client IL without starting Unity or invoking the client.
-string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
-if (!Directory.Exists(Path.Combine(root, "references/game"))) root = Directory.GetCurrentDirectory();
+string root = RepoRoot.Find("plugin/client-bindings.txt") ?? throw new DirectoryNotFoundException("SoloStone repository");
 var argumentsList = args.ToList();
 bool runtimeGuardOnly = argumentsList.Remove("--runtime-guard-only");
 string gameReferences = Path.Combine(root, "references/game");
@@ -668,6 +667,7 @@ var hooks = new[] {
     ("AdventureConfig", "GetAdventurePlayerShouldSee", "NativeRunModes", "AdventurePlayerShouldSee"),
     ("AdventureChooserTray", "BackToGameModes", "NativeRunModes", "ChooserBackToModes"),
     ("GuestHeroPickerTrayDisplay", "OnDestroy", "NativeRunModes", "ForgetGuestPickerNavigation"),
+    ("DeckPickerTrayDisplay", "OnDestroy", "NativeRunModes", "ForgetClassPickerNavigation"),
     ("AdventureProgressMgr", "OwnsWing", "NativeRunModes", "OwnsWing"),
     ("AdventureProgressMgr", "OwnsOneOrMoreAdventureWings", "NativeRunModes", "OwnsOneOrMoreWings"),
     ("AdventureProgressMgr", "IsWingEventActive", "NativeRunModes", "WingEventActive"),
@@ -2213,7 +2213,8 @@ try
     foreach (var (owner, callback) in new[] {
         ("AdventureDungeonCrawlDisplay", "OnNavigateBack"),
         ("AdventureDungeonCrawlDisplay", "OnNavigateBackFromCurrentLoadoutState"),
-        ("GuestHeroPickerTrayDisplay", "OnNavigateBack")
+        ("GuestHeroPickerTrayDisplay", "OnNavigateBack"),
+        ("DeckPickerTrayDisplay", "OnNavigateBack")
     })
     {
         var handler = MethodSignature(gameMetadata, owner, callback, Array.Empty<string>(), "Boolean", signatures);
@@ -2223,8 +2224,9 @@ try
     if (!File.ReadLines(manifestPath).Contains("M\tAssembly-CSharp\tAdventureDungeonCrawlDisplay\tOnNavigateBackFromCurrentLoadoutState\tSystem.Boolean()"))
         failures.Add("Dungeon Run: the loadout Back delegate needs an exact client binding (#494)");
     if (Body(Method(pluginMetadata, "NativeRunModes", "ForgetDisplayNavigation")).Count(call => call == "Navigation.RemoveHandler") != 2
-        || !Body(Method(pluginMetadata, "NativeRunModes", "ForgetGuestPickerNavigation")).Contains("Navigation.RemoveHandler"))
-        failures.Add("Dungeon Run: teardown must remove both crawl handlers and the guest picker handler (#494)");
+        || !Body(Method(pluginMetadata, "NativeRunModes", "ForgetGuestPickerNavigation")).Contains("Navigation.RemoveHandler")
+        || !Body(Method(pluginMetadata, "NativeRunModes", "ForgetClassPickerNavigation")).Contains("Navigation.RemoveHandler"))
+        failures.Add("Dungeon Run: teardown must remove both crawl handlers and both pickers' handlers (#494)");
     if (!Calls(game, gameMetadata, Method(gameMetadata, "AdventureChooserTray", "Start")).Contains(("Navigation", "PushUnique"))
         || !Calls(game, gameMetadata, Method(gameMetadata, "AdventureChooserTray", "OnBackButton")).Contains(("Navigation", "GoBack"))
         || !Calls(game, gameMetadata, Method(gameMetadata, "AdventureChooserTray", "OnNavigateBack")).Contains(("AdventureChooserTray", "BackToGameModes"))

@@ -409,6 +409,11 @@ public sealed partial class LocalProfile
             Cleared(slot), unlockProgress, starterDeck);
         state.StartedUnixSeconds = RunClock().ToUnixTimeSeconds();
         MarkDebugRun(engine, state);
+        if (IsDoomMode(definition.Id) && next.DoomBestFriends > 0)
+        {
+            int copies = Math.Min(next.DoomBestFriends, MaxDoomBestFriends);
+            for (int i = 0; i < copies; i++) state.AddCard(BestFriendForeverCardId);
+        }
         slot.Run = ToRecord(state);
         return state;
     });
@@ -643,7 +648,7 @@ public sealed partial class LocalProfile
     internal RunState ResolveRunFight(RunEngine engine, string fightId, RunFightResult result, out RunFightXp xp,
         IReadOnlyList<string> deckAdditions = null, IReadOnlyList<string> passiveRemovals = null, bool conceded = false, bool debugFight = false,
         int? remainingBossHealth = null, IReadOnlyList<RunDeckEdit> edits = null,
-        IReadOnlyDictionary<string, long> counterDeltas = null)
+        IReadOnlyDictionary<string, long> counterDeltas = null, LocalDuelsFightFacts duelsFacts = null)
     {
         var settled = CommitChange(next =>
         {
@@ -769,7 +774,18 @@ public sealed partial class LocalProfile
             }
             slot.FightId = null;
             slot.Run = ToRecord(state);
-            if (state.Status == RunStatus.Won && !state.DebugRun)
+            if (slot.Definition == DuelsAchievements.Mode && result == RunFightResult.Won && !state.DebugRun)
+            {
+                if (!string.IsNullOrEmpty(state.Hero) && !string.IsNullOrEmpty(state.HeroPower))
+                {
+                    string hpKey = DuelsAchievements.HeroPowerCounterKey(state.HeroPower);
+                    var existingHp = slot.Counters.FirstOrDefault(row => row.HeroId == state.Hero && row.CounterId == hpKey);
+                    if (existingHp == null || existingHp.Value - existingHp.DebugValue <= 0)
+                        AddRunCounter(slot, state.Hero, hpKey, 1, debug: false);
+                }
+                GrantDuelsFeats(next, UnclaimedDuelsFeats(next, slot, duelsFacts));
+            }
+            else if (state.Status == RunStatus.Won && !state.DebugRun)
                 GrantRunFeats(next, slot);
             if (state.Status != RunStatus.Active) PayRunReward(next, slot, state, engine.Definition);
             // Commit grants Core and class rewards from this updated snapshot before saving it.
@@ -924,10 +940,26 @@ public sealed partial class LocalProfile
         return new RunFightXp(xpHero ?? hero, classBefore, progress?.Xp ?? 0, pet?.Pet, petBefore, pet?.Xp ?? 0);
     }
 
-    internal RunState ChooseRunReward(RunEngine engine, int index) => ChangeRun(engine, state =>
+    internal int DoomBestFriendsCount => data.DoomBestFriends;
+
+    internal RunState ChooseRunReward(RunEngine engine, int index) => CommitChange(next =>
     {
+        RequireIdle(next);
+        LocalRunSlot slot = Slot(next, engine.Definition, false, engine.Difficulty);
+        RunState state = Usable(engine.Definition, slot) ?? throw new InvalidOperationException("No active run of " + engine.Definition.Id + ".");
+        var chosenCards = state.Offer != null && index >= 0 && index < state.Offer.Options.Count
+            ? state.Offer.Options[index].Cards.ToList()
+            : new List<string>();
         engine.Choose(state, index);
         MarkDebugRun(engine, state);
+        if (IsDoomMode(engine.Definition.Id) && !state.DebugRun)
+        {
+            int addedBff = chosenCards.Count(c => c == BestFriendForeverCardId);
+            if (addedBff > 0)
+                next.DoomBestFriends = Math.Min(MaxDoomBestFriends, next.DoomBestFriends + addedBff);
+        }
+        slot.Run = ToRecord(state);
+        return state;
     });
 
     // A resumed run can be using a different admission check than the one it started with.
@@ -1159,7 +1191,8 @@ public sealed partial class LocalProfile
             // An Active run that already defeated every boss of the mode cannot exist (the engine ends the run as Won on
             // the last boss): a corrupted save like that is not continued, so it cannot be retired for a full-clear payout.
             int maxWins = definition.WinTargetFor(state.ChapterId);
-            if (state.Status == RunStatus.Active && (state.BossesDefeated >= maxWins || state.Losses >= definition.MaxLosses)) return null;
+            bool hasLossTavern = (definition.Chapter(state.ChapterId)?.Taverns ?? definition.Taverns).Any(t => t.OnLoss);
+            if (state.Status == RunStatus.Active && (state.BossesDefeated >= maxWins || (!hasLossTavern && state.Losses >= definition.MaxLosses))) return null;
             return state;
         }
         catch (ArgumentException) { return null; }
@@ -1177,7 +1210,7 @@ public sealed partial class LocalProfile
         TavernFromEscape = run.TavernFromEscape,
         CompletedTavernIds = run.CompletedTavernIds.ToList(),
         BossesFought = run.BossesFought.ToList(), Defeated = run.Defeated.ToList(), BossesDefeated = run.BossesDefeated,
-        Losses = run.Losses, HeroPower = run.HeroPower, SignatureTreasure = run.SignatureTreasure,
+        Losses = run.Losses, WinsAfterSecondLoss = run.WinsAfterSecondLoss, HeroPower = run.HeroPower, SignatureTreasure = run.SignatureTreasure,
         // Old saves only have the deck. Owning the guaranteed card is the closest evidence of a past pick.
         ChosenBuckets = run.ChosenBuckets?.ToList() ?? definition.Buckets
             .Where(b => b.Class == run.Class && b.ChosenWeight != RunDefinition.DefaultWeight
@@ -1204,7 +1237,7 @@ public sealed partial class LocalProfile
         CompletedTavernIds = state.CompletedTavernIds.ToList(),
         ChosenBuckets = state.ChosenBuckets.ToArray(),
         BossesFought = state.BossesFought.ToList(), Defeated = state.Defeated.ToList(), BossesDefeated = state.BossesDefeated,
-        Losses = state.Losses, HeroPower = state.HeroPower, SignatureTreasure = state.SignatureTreasure,
+        Losses = state.Losses, WinsAfterSecondLoss = state.WinsAfterSecondLoss, HeroPower = state.HeroPower, SignatureTreasure = state.SignatureTreasure,
         NextBoss = state.NextBoss, LostTo = state.LostTo,
         PendingRewards = state.PendingRewards.Select(kind => kind.ToString()).ToList(),
         Offer = state.Offer == null ? null : new LocalRunOffer { Kind = state.Offer.Kind.ToString(),

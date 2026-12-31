@@ -865,6 +865,7 @@ internal static class RunProfileChecks
         RumbleRunFeatChecks.Run(dir);
         SoloBrawlFeatChecks.Run(dir);
         AdventureFeatChecks.Run(dir);
+        DuelsFeatChecks.Run(dir);
         RunCatalogChecks.Run();
         int Packs(LocalProfile profile) => profile.PackInventory.Sum(pack => pack.Count);
         // Drives a run of cls to a chosen end: bosses wins first (its offers drained), then a loss, a retire, or all eight.
@@ -1644,10 +1645,10 @@ internal static class RunProfileChecks
             upgraded.GrantGoldForTest(10);
         }
         var v34Xml = XDocument.Load(v33Path);
-        Check(LocalProfile.SaveVersion == 36 && v34Xml.Root.Element("Version").Value == "36" && goldBeforeUpgrade == 123,
-            "V33 profile upgrades cleanly to V36 without losing gold");
+        Check(LocalProfile.SaveVersion == 37 && v34Xml.Root.Element("Version").Value == "37" && goldBeforeUpgrade == 123,
+            "V33 profile upgrades cleanly to V37 without losing gold");
 
-        // 1b. V34 -> V36 upgrade creates .v34.bak and preserves gold.
+        // 1b. V34 -> V37 upgrade creates .v34.bak and preserves gold.
         string v34Path = Path.Combine(dir, "upgrade-v34.xml");
         using (var seeded = new LocalProfile(v34Path)) seeded.GrantGoldForTest(77);
         var seed34 = XDocument.Load(v34Path);
@@ -1660,10 +1661,10 @@ internal static class RunProfileChecks
             upgraded.GrantGoldForTest(5);
         }
         var v36FromV34Xml = XDocument.Load(v34Path);
-        Check(v36FromV34Xml.Root.Element("Version").Value == "36" && goldFromV34 == 77 && File.Exists(v34Path + ".v34.bak"),
-            "V34 profile upgrades cleanly to V36 with .v34.bak backup");
+        Check(v36FromV34Xml.Root.Element("Version").Value == "37" && goldFromV34 == 77 && File.Exists(v34Path + ".v34.bak"),
+            "V34 profile upgrades cleanly to V37 with .v34.bak backup");
 
-        // 1c. V35 -> V36 upgrade creates .v35.bak and preserves gold.
+        // 1c. V35 -> V37 upgrade creates .v35.bak and preserves gold.
         string v35Path = Path.Combine(dir, "upgrade-v35.xml");
         using (var seeded35 = new LocalProfile(v35Path)) seeded35.GrantGoldForTest(88);
         var seed35 = XDocument.Load(v35Path);
@@ -1676,8 +1677,8 @@ internal static class RunProfileChecks
             upgraded.GrantGoldForTest(5);
         }
         var v36FromV35Xml = XDocument.Load(v35Path);
-        Check(v36FromV35Xml.Root.Element("Version").Value == "36" && goldFromV35 == 88 && File.Exists(v35Path + ".v35.bak"),
-            "V35 profile upgrades cleanly to V36 with .v35.bak backup");
+        Check(v36FromV35Xml.Root.Element("Version").Value == "37" && goldFromV35 == 88 && File.Exists(v35Path + ".v35.bak"),
+            "V35 profile upgrades cleanly to V37 with .v35.bak backup");
 
         // 2. 12-boss unclipped payout & XP, plus Heroic Duels RecoverInterrupted() loss settlement and 3-loss payout.
         const string duelsJson = @"{
@@ -1842,6 +1843,39 @@ internal static class RunProfileChecks
         finally
         {
             LocalProfile.DuelsEngineResolver = prevResolver;
+        }
+
+        // 2b. Heroic Duels pays the back-loaded 300g Underground curve (540g / 216d / 2 packs at 2 wins on Dad-gamer),
+        //     and older historical Heroic receipts with pre-retune amounts stay loadable.
+        string heroicPayoutPath = Path.Combine(dir, "duels-heroic-payout.xml");
+        using (var profile = new LocalProfile(heroicPayoutPath))
+        {
+            profile.SetGrindTier(GrindTiers.Relaxed6xId);
+            profile.GrantGoldForTest(1000);
+            RunState hr = profile.StartDuelsRun(engine, "MAGE", "CS2_034", "CS2_023",
+                new[] { "CS2_024", "CS2_025", "CS2_029" }, 105, heroic: true);
+            for (int w = 0; w < 2; w++)
+            {
+                while (hr.Offer != null) hr = profile.ChooseRunReward(engine, 0);
+                var fight = profile.BeginDuelsFight(engine, matchmaker);
+                hr = profile.ResolveRunFight(engine, fight.Id, RunFightResult.Won, out _);
+            }
+            profile.RetireRun(engine);
+            var receipt = profile.UnshownRunRewards(def).Single();
+            Check(receipt.Heroic && receipt.BossesDefeated == 2
+                && receipt.Gold == 540 && receipt.Dust == 216 && receipt.PackTypes.Count == 2,
+                "2-win Heroic Duels on Dad-gamer pays 540g / 216d / 2 packs");
+        }
+        Mutate(heroicPayoutPath, data => {
+            var oldReceipt = data.Runs.Single(s => s.Definition == "duels-prof").RunRewards.Single();
+            oldReceipt.Gold = 1800;
+            oldReceipt.Dust = 672;
+        });
+        using (var reloadedLegacyHeroic = new LocalProfile(heroicPayoutPath))
+        {
+            var legacy = reloadedLegacyHeroic.UnshownRunRewards(def).Single();
+            Check(legacy.Gold == 1800 && legacy.Dust == 672 && legacy.PackTypes.Count == 2,
+                "historical pre-retune Heroic Duels receipt still loads cleanly");
         }
 
         // 3. ValidateRuns rejects negative Duels ratings/wins, inconsistent PendingHeroic*, and non-Duels 0-boss receipts.

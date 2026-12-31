@@ -775,6 +775,16 @@ static class Program
         Check(Saves.Scan(saves).MaxVersion == 36 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeMercs, saves) == null
             && File.ReadAllText(profile) == mercs && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
             "a V35 bundle cannot replace the payload over a V36 Mercenaries save");
+
+        string duelsFeats = blackrock.Replace("<Version>33</Version>", "<Version>37</Version>")
+            .Replace("</OwnedHeroSkins>", "<string>PVPDR_Hero_Mozaki</string></OwnedHeroSkins>")
+            .Replace("</LocalProfileData>", "<DuelsFeatUnlocks><LocalDuelsFeatUnlock><Id>duels-s1-mozaki</Id>"
+            + "<UnlockedUtc>2026-12-31T00:00:00.0000000Z</UnlockedUtc></LocalDuelsFeatUnlock></DuelsFeatUnlocks></LocalProfileData>");
+        File.WriteAllText(profile, duelsFeats);
+        string beforeDuelsFeats = BundleDir(Path.Combine(temp, "bundle-v36"), "1.7.0", "payload-v36", 36);
+        Check(Saves.Scan(saves).MaxVersion == 37 && MacInstaller.SyncBundledPayloadIfNeeded(r.Root, beforeDuelsFeats, saves) == null
+            && File.ReadAllText(profile) == duelsFeats && File.ReadAllText(Path.Combine(r.Client, plugin)) == "payload-0.7",
+            "a V36 bundle cannot replace the payload over a V37 Duels feats save");
     }
 
     // #9: a cancelled or space-refused upgrade never costs the existing rollback backup.

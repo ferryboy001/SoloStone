@@ -138,15 +138,15 @@ internal static class HeistTreasureTestsB
         {
             Game game = H.NewGame(seed: seed);
             Passive(game, game.Player1, "DALA_740");
-            H.Check(Has(game.Player1, "DALA_740e"), "its enchantment on the player");
-            for (int i = 0; i < 3; i++)
+            var enchantment = game.Player1.AppliedEnchantments.Single(e => e.Card.Id == "DALA_740e");
+            for (int i = 0; i < 3 && enchantment[GameTag.TAG_SCRIPT_DATA_NUM_2] == 0; i++)
             {
                 game.Player1.UsedMana = 0;
                 H.Play(game, Moonfire, game.Player2.Hero);
-                H.Play(game, Wisp);
+                if (enchantment[GameTag.TAG_SCRIPT_DATA_NUM_2] == 0)
+                    H.Play(game, Wisp);
             }
-            int damage = 30 - game.Player2.Hero.Health + (30 - game.Player1.Hero.Health);
-            if (damage > 3 || game.Player1.BoardZone.Any(m => m.Card.Rarity == Rarity.LEGENDARY)) helped++;
+            if (enchantment[GameTag.TAG_SCRIPT_DATA_NUM_2] == 1) helped++;
         }
         H.Check(helped > 0 && helped < 30, "occasionally with calibrated rate: " + helped + " of 60");
     }

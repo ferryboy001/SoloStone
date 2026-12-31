@@ -41,6 +41,7 @@ internal sealed class TurnLine
     internal bool DevelopsBoard;
     internal TurnManaSetup ManaSetup;
     internal bool PublicBoardSafe;
+    internal string PlaybookBucket = "";
     internal BotAction EndTurnAction; // Keep finalization independent of released engine states.
     internal FairBotState State
     {
@@ -228,6 +229,8 @@ internal sealed class TurnBeam : INodeJob
         this.dedupe = dedupe; this.prune = prune; release = !endTurn && !GoldenAblation.HoldLineStates;
         originalHand = state.Facts.Own.Hand.Select(c => c.EntityId).ToArray();
         frontier = new List<TurnLine> { new TurnLine { State = state, Value = evaluate(state), PublicBoardSafe = !endTurn && DeckPlanEvaluator.PublicBoardSurvives(state.Facts) } };
+        if (!endTurn && plan != null && plan.ArchetypePlaybooks && plan.Plan.Playbook != null && plan.Plan.Playbook.Kinds != PlaybookKind.None)
+            frontier[0].PlaybookBucket = DeckPlaybook.BucketKey(state.Facts, plan.Plan.Playbook);
         if (defensiveDiversity) SetAttackMargin(frontier[0], state.Facts);
         if (!endTurn && state.NeedsEndpointProjection(plan, GoldenAblation.LegacyEval)) pendingScore = frontier[0];
     }
@@ -290,6 +293,8 @@ internal sealed class TurnBeam : INodeJob
                 var endpoint = pending.State.ForReplyEndTurn();
                 pending.Value = evaluate(endpoint);
                 pending.PublicBoardSafe = DeckPlanEvaluator.PublicBoardSurvives(endpoint.Facts);
+                if (plan != null && plan.ArchetypePlaybooks && plan.Plan.Playbook != null && plan.Plan.Playbook.Kinds != PlaybookKind.None)
+                    pending.PlaybookBucket = DeckPlaybook.BucketKey(endpoint.Facts, plan.Plan.Playbook);
                 RecordDevelopment(pending, endpoint.Facts);
                 if (defensiveDiversity) SetAttackMargin(pending, endpoint.Facts);
             }
@@ -345,10 +350,38 @@ internal sealed class TurnBeam : INodeJob
                 if (frontier.Count == width) break;
                 if (!frontier.Contains(candidate)) frontier.Add(candidate);
             }
-            // Preserve a tempo line that retains the original hand for fair comparison against clears.
-            if (!endTurn && originalHand.Length > 0) {
-                var hold = ranked.FirstOrDefault(n => !originalHand.Except(n.HandIds).Any());
-                if (hold != null && !frontier.Contains(hold)) { frontier.RemoveAt(frontier.Count - 1); frontier.Add(hold); }
+            // Preserve a tempo line that retains the original hand for fair comparison against clears,
+            // and reserve at most 1 distinct slot (within width) for playbook bucket diversity without evicting hold.
+            if (!endTurn)
+            {
+                TurnLine hold = originalHand.Length > 0
+                    ? ranked.FirstOrDefault(n => !originalHand.Except(n.HandIds).Any())
+                    : null;
+                if (hold != null && !frontier.Contains(hold))
+                {
+                    if (frontier.Count < width) frontier.Add(hold);
+                    else if (frontier.Count > 0) frontier[frontier.Count - 1] = hold;
+                }
+                if (width > 1 && plan != null && plan.ArchetypePlaybooks && plan.Plan.Playbook != null && plan.Plan.Playbook.Kinds != PlaybookKind.None)
+                {
+                    var presentBuckets = new HashSet<string>(StringComparer.Ordinal);
+                    for (int i = 0; i < frontier.Count; i++)
+                        if (!string.IsNullOrEmpty(frontier[i].PlaybookBucket)) presentBuckets.Add(frontier[i].PlaybookBucket);
+                    for (int i = 0; i < ranked.Count; i++)
+                    {
+                        var candidate = ranked[i];
+                        if (string.IsNullOrEmpty(candidate.PlaybookBucket) || presentBuckets.Contains(candidate.PlaybookBucket) || frontier.Contains(candidate))
+                            continue;
+                        if (frontier.Count < width) frontier.Add(candidate);
+                        else
+                        {
+                            int evictIdx = frontier.Count - 1;
+                            while (evictIdx >= 0 && ReferenceEquals(frontier[evictIdx], hold)) evictIdx--;
+                            if (evictIdx >= 0) frontier[evictIdx] = candidate;
+                        }
+                        break;
+                    }
+                }
             }
             if (release) {
                 // Keep the parents of the new frontier until that depth is expanded: each frontier line then rebuilds
@@ -396,6 +429,8 @@ internal sealed class TurnBeam : INodeJob
         if (setup.Wasted && rootState.Facts.OpponentSecretCount == 0) return;
         var line = new TurnLine { State = child, Actions = new List<BotAction>(node.Actions), Value = evaluate(child), Preference = node.Preference,
             ManaSetup = setup, Origin = release ? node : null, PublicBoardSafe = !endTurn && DeckPlanEvaluator.PublicBoardSurvives(child.Facts) };
+        if (!endTurn && plan != null && plan.ArchetypePlaybooks && plan.Plan.Playbook != null && plan.Plan.Playbook.Kinds != PlaybookKind.None)
+            line.PlaybookBucket = DeckPlaybook.BucketKey(child.Facts, plan.Plan.Playbook);
         if (defensiveDiversity) SetAttackMargin(line, child.Facts);
         if (faceTie) line.TurnFace = TurnFace(child.Facts);
         line.Actions.Add(selected);
@@ -513,7 +548,16 @@ internal sealed class TurnBeam : INodeJob
     }
     private void VerifyWin(TurnLine line, bool projected)
     {
-        if (endTurn) { Win(line); return; } // ReplyModel verifies opponent lethal itself.
+        if (endTurn) {
+            // ReplyModel verifies the witness across fresh seeds. A lucky win must leave room to find a reliable line.
+#if ENGINE_SOURCE
+            if (line.State.RandomDraws > rootState.RandomDraws) {
+                if (Nodes >= cap) { Capped = true; Finish(); }
+                return;
+            }
+#endif
+            Win(line); return;
+        }
         var witness = new List<BotAction>(line.Actions);
         if (projected) {
             var end = line.EndTurnAction = line.State.Actions.FirstOrDefault(a => a.Type == PlayerTaskType.END_TURN);
@@ -642,16 +686,25 @@ internal sealed class TurnBeam : INodeJob
             bool payoff = plan.UsefulBattlecry(source, f.Own, f.OwnDeckKnowledge);
             score += fifth ? (payoff ? 30 : -20) : (payoff ? -10 : 10);
         }
+        if (plan.ArchetypePlaybooks && plan.Plan.Playbook != null && plan.Plan.Playbook.Kinds != PlaybookKind.None)
+            score += DeckPlaybook.ActionOrderBonus(f, a, plan.Plan.Playbook);
         return score;
     }
+    internal static IOrderedEnumerable<TurnLine> RankReplyLeaves(IEnumerable<TurnLine> leaves) =>
+        leaves.OrderByDescending(n => n.Value)
+#if ENGINE_SOURCE
+            .ThenBy(n => n.Value >= 999000 ? n.State.RandomDraws : 0)
+#endif
+            .ThenBy(n => n.Value >= 999000 ? n.Actions.Count : 0)
+            .ThenBy(n => n.Key, StringComparer.Ordinal);
+
     private void Finish()
     {
         // Unknown-draw boundaries and capped prefixes are useful: the live pilot replans after the action.
         foreach (var node in next.Concat(frontier))
             if (node.Actions.Count > 0 || firstAction == null && node.State.Actions.Any(a => a.Type == PlayerTaskType.END_TURN)) Leaves.Add(node);
         if (endTurn) {
-            var finalists = Leaves.GroupBy(n => n.Key).Select(g => g.First())
-                .OrderByDescending(n => n.Value).ThenBy(n => n.Key, StringComparer.Ordinal).Take(width).ToArray();
+            var finalists = RankReplyLeaves(Leaves.GroupBy(n => n.Key).Select(g => g.First())).Take(width).ToArray();
             Leaves.Clear(); Leaves.AddRange(finalists); horizon = 0;
         } else IsDone = true;
     }
@@ -728,7 +781,7 @@ public sealed class TurnPlannerJob : INodeJob
     public TurnPlannerJob(FairBotState state, NpcProfile profile, DeckPlan plan, int seed, int cap, IEnumerable<string> publiclyPlayed, GoldenPublicInputs inputs = null,
         BotAction firstAction = null, IEnumerable<int> heldSources = null, bool comparePass = false)
     {
-        this.comparePass = comparePass; forced = firstAction != null; root = state; this.profile = profile; evaluator = DeckPlanEvaluator.ForProfile(plan, profile); this.seed = seed;
+        this.comparePass = comparePass; forced = firstAction != null; root = state; this.profile = profile; evaluator = DeckPlanEvaluator.ForProfile(plan, profile); evaluator.ArchetypePlaybooks = profile.Fixes.On("archetype-playbooks"); this.seed = seed;
         soulPyre = BossTurnRules.HasSoulPyre(state.Facts.Own);
         this.cap = Math.Max(1, cap); played = (publiclyPlayed ?? Enumerable.Empty<string>()).ToArray();
         evaluator.SetOpponentEvidence(state.ReplyClass, played);
@@ -1287,7 +1340,7 @@ public sealed class TurnPlannerJob : INodeJob
     private WinningDraws draws;
     private void CountDraws()
     {
-        if (verdict == null || steps >= cap || Result.Line.LastOrDefault()?.Type != PlayerTaskType.END_TURN || !WinningDraws.Applies(root.Facts, Result.Line)) return;
+        if (verdict == null || steps >= cap || root.IsUnfairFullInfo || Result.Line.LastOrDefault()?.Type != PlayerTaskType.END_TURN || !WinningDraws.Applies(root.Facts, Result.Line)) return;
         draws = new WinningDraws(root, new TurnLine { Actions = Result.Line.ToList(), Survival = verdict.Survival, EndTurnAction = verdict.EndTurnAction }, ScoreDraw);
     }
     private void StepDraws()

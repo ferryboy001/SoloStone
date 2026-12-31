@@ -522,6 +522,7 @@ public sealed class NativeMatch
     public Func<bool> NativeNpcStartingTaunt { get; set; }
     public bool OpponentConceded { get; private set; }
     internal bool NpcConcededForTest { get; private set; }
+    internal bool HumanDefeatedForTest { get; private set; }
     public bool HumanConceded { get; private set; }
     private int npcTurn = -1, recorderOptionIndex = -1, publicEventIndex;
     private bool npcStopped, resultRecorded;
@@ -604,7 +605,7 @@ public sealed class NativeMatch
             throw new ArgumentException("Proof match requires opposite exact deck and qualified seed0.");
 #endif
         this.playerDeck = LocalDecks.Get(playerDeck);
-        this.opponentDeck = LocalDecks.Get(opponentDeck);
+        this.opponentDeck = NpcWorldRuntime.ApplyMatchTech(LocalDecks.Get(opponentDeck), this.playerDeck);
         playerHero = ResolveHero(this.playerDeck.Hero);
         playerCards = this.playerDeck.Build();
         // By-key decks are loaners and Arena decks: only Arena carries per-copy premiums (frozen at pick time).
@@ -619,7 +620,7 @@ public sealed class NativeMatch
         if (player == null) throw new ArgumentNullException(nameof(player));
         playerDeck = LocalProfile.PlayableDeck(player.Name, player.Hero, player.CardIds,
             player.Sideboards.Select(row => new LocalSideboard { Source = row.Key, Cards = row.Value.ToList() }), player.IsClassic ? LocalProfile.ClassicFormat : player.IsWild ? LocalProfile.WildFormat : null);
-        opponentDeck = LocalDecks.Get(opponent);
+        opponentDeck = NpcWorldRuntime.ApplyMatchTech(LocalDecks.Get(opponent), playerDeck);
         playerHero = ResolveHero(playerDeck.Hero);
         playerCards = playerDeck.Build();
         premiumDeckCards = PremiumEntries(playerCards.Select(card => card.Id), cardEntries);
@@ -1844,6 +1845,10 @@ public sealed class NativeMatch
             {
                 NpcConcededForTest = Game.State == State.COMPLETE;
                 OpponentConceded = wasConceded || NpcConcededForTest;
+            }
+            else if (Game.State == State.COMPLETE)
+            {
+                HumanDefeatedForTest = true;
             }
         }
         SendHistory(Game.PowerHistory.Last);
@@ -9081,7 +9086,7 @@ public sealed class NativeMatch
         if (privateOffer == BotPlayerId && (zone == EngineZone.SETASIDE || zone == EngineZone.REMOVEDFROMGAME)) return true;
         if (privateOffer == HumanPlayerId && (zone == EngineZone.SETASIDE || zone == EngineZone.INVALID))
             for (var next = HumanSeat.Choice?.NextChoice; next != null; next = next.NextChoice)
-                if (next.Choices.Contains(id)) return true;
+                if (next.Choices != null && next.Choices.Contains(id)) return true;
         int privateHandOwner = resetEntities != null ? TagValue(tags, SabberStoneCore.Actions.ShatterRules.PrivateHandOwner)
             : Game.IdEntityDic.TryGetValue(id, out var shatter) ? shatter[SabberStoneCore.Actions.ShatterRules.PrivateHandOwner] : 0;
         if (privateHandOwner == BotPlayerId &&

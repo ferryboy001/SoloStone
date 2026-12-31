@@ -211,8 +211,10 @@ internal static class DeckCodeChecks
         Check(Plan(Mage, Main((neutral[0], 2)), name: null).Name == "New deck" && Plan(Mage, Main((neutral[0], 2)), name: "   ").Name == "New deck"
             && Plan(Mage, Main((neutral[0], 2)), name: "​").Name == "New deck", "no usable name falls back to the usual one");
 
-        var wild = NativeDeckCodeImport.Plan(Mage, "Wild", null, Main((neutral[0], 2), ("BE_009", 2)), null, wild: true);
-        Check(wild.Cards.Count == 2 && wild.Unusable == 2, "a Wild code keeps Standard cards and drops unadmitted BE_009");
+        var wild = NativeDeckCodeImport.Plan(Mage, "Wild", null,
+            Main((neutral[0], 2), ("BE_009", 1), ("NOT_A_CARD", 2)), null, wild: true);
+        Check(wild.Cards.SequenceEqual(new[] { neutral[0], neutral[0], "BE_009" })
+            && wild.Unusable == 2, "a Wild code keeps released Black Empire cards and drops unknown cards");
 
         const string druid = "HERO_06", treant = "MEND_046t";
         Check(!Cards.FromId(treant).Collectible && LocalDecks.IsLegalWildCard(treant)
