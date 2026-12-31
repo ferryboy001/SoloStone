@@ -79,6 +79,27 @@ internal static class LocalRematch
         var request = Request(profile, matches, matchmaker.World.Catalogs.Decks, depth, matchmaker.Legend, classic: classic, wild: wild);
         return matchmaker.Rematch(request, last.NpcId, last.Opponent, out refusal);
     }
+
+    // Projects ONLY the last PocketMetaWindow settled same-format matches (never Pending, never DebugScenario, never current selected deck).
+    internal static IReadOnlyList<PlayerMatchSignal> BuildPocketMetaSignals(IReadOnlyList<LocalMatchRecord> history, bool isWild)
+    {
+        if (history == null || history.Count == 0) return Array.Empty<PlayerMatchSignal>();
+        var list = new List<PlayerMatchSignal>(AdaptiveTechSwaps.PocketMetaWindow);
+        const int maxScan = 128;
+        for (int i = history.Count - 1, scanned = 0; i >= 0 && scanned < maxScan && list.Count < AdaptiveTechSwaps.PocketMetaWindow; i--, scanned++)
+        {
+            var m = history[i];
+            if (m == null || m.Result == null || m.DebugScenario) continue;
+            bool matchIsWild = m.Mode == CasualRules.WildRanked || m.Mode == CasualRules.WildMode;
+            bool matchIsStandard = m.Mode == null || m.Mode == CasualRules.Mode;
+            if (isWild ? !matchIsWild : !matchIsStandard) continue;
+            var played = m.CardStats != null ? m.CardStats.Played : null;
+            var needs = played != null && played.Count > 0 ? AdaptiveTechSwaps.DetectObservedNeeds(played) : TechNeed.None;
+            list.Add(new PlayerMatchSignal(needs, m.Deck ?? "", m.Result == "Won"));
+        }
+        list.Reverse();
+        return list;
+    }
 }
 
 internal enum LocalRematchStep { Idle, Wait, Start, Drop }
@@ -127,6 +148,10 @@ internal sealed class LocalRematchRequest
 
 public sealed partial class LocalProfile
 {
+    // Bounded reverse scan over data.Matches (O(window), never deep-copies full profile.History on Unity main thread).
+    internal IReadOnlyList<PlayerMatchSignal> RecentPocketMetaSignals(bool isWild)
+        => LocalRematch.BuildPocketMetaSignals(data.Matches, isWild);
+
     // Matchmaker seed root: PackSeed through a distinct derive tag (spec: ProfileSeed = Derive(PackSeed, 0x4E5043)), so no new save field.
     internal long NpcProfileSeed => StableSeed.Derive(data.PackSeed, 0x4E5043);
     // The deck of the newest settled match, without History's deep copy (the picker asks every frame).

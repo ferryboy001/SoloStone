@@ -47,7 +47,8 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
         || f.Own.ImbueCount != 0 || f.Opponent.ImbueCount != 0
         || Tag(f.Own.Hero, GameTag.HEROPOWER_DAMAGE) != 0 || Tag(f.Opponent.Hero, GameTag.HEROPOWER_DAMAGE) != 0
         || f.Own.Board.Any(c => c.CardId == "TIME_005" && Tag(c, GameTag.NUM_TURNS_IN_PLAY) == 1)
-        || OwnDeckValue && f.Own.DeckAdded.Count + f.Own.DeckUpgraded.Count + f.Opponent.DeckAdded.Count != 0;
+        || OwnDeckValue && f.Own.DeckAdded.Count + f.Own.DeckUpgraded.Count + f.Opponent.DeckAdded.Count != 0
+        || ArchetypePlaybooks && Plan.Playbook != null && Plan.Playbook.Kinds != PlaybookKind.None && PlaybookBoundaryChanges(f);
     internal double FriendlyBoardCredit(FairCard c) => Math.Max(0, OwnBoard(c) * k.OwnBoard);
     internal double FriendlyAttackCredit(FairCard c, int expiringAttack) => ZeroDoomed && c.Doomed ? 0 : k.OwnBoard *
         (expiringAttack * W.BoardAttack * k.BoardAttack
@@ -64,6 +65,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
         inferredClass = startingClass; inferredPlays = GoldenData.Copy(plays); inferredTable = null;
         playedCopies = inferredPlays.GroupBy(x => x, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
         playedCount = inferredPlays.Count;
+        CacheOpponentPostureEvidence(inferredPlays);
     }
     internal double ReplyValue(FairFacts reply, FairFacts leaf, IReadOnlyList<FairCard> hand, bool terminal = true)
         => ReplyValue(reply, leaf, hand, leaf.Own.Secrets.Where(c => reply.Opponent.SecretEntityIds.Contains(c.EntityId)), terminal);
@@ -106,6 +108,8 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
         if (OwnDeckValue) value += DeckTerm(own, true, turn, life, otherLife) - DeckTerm(enemy, false, turn, life, otherLife);
         if (ZeroDoomed && !reversed) value -= DoomedSwing(enemy, facts) * k.EnemyBoard;
         if (DeathHeld) value -= EnemyHeld(enemy);
+        if (ArchetypePlaybooks && Plan.Playbook != null && Plan.Playbook.Kinds != PlaybookKind.None)
+            value += PlaybookScore(own, enemy, turn, life, otherLife, deck, hand, secrets, facts, reversed);
         // An own Secret that stops fatal damage (Ice Block) survives the threatened turn; the life already lost is still priced.
         // Once the opponent's reply is over, the bot has a full turn to answer the board; mid-reply, ready attackers still threaten.
         bool answersNext = reversed && facts.CurrentPlayerId == own.PlayerId;
@@ -229,7 +233,7 @@ public sealed partial class DeckPlanEvaluator : IStateEvaluator
     {
         var f = state.Facts;
         return string.Join("|", new[] { f.Own, f.Opponent }.Select(p => string.Join(":", (int)p.PlayState, p.BaseMana, p.DeckCount, p.OverloadOwed,
-            p.ResurrectionHealth, string.Join(",", p.PendingQuestRewards), string.Join(",", p.SecretEntityIds), string.Join(";", new[] { p.Hero, p.HeroPower, p.Weapon }.Concat(p.Board).Concat(p.Hand.Where(c => c.EntityId != except)).Concat(p.Locations)
+            p.ResurrectionHealth, p.ExtraTurnsLeft, string.Join(",", p.PendingQuestRewards), string.Join(",", p.SecretEntityIds), string.Join(";", new[] { p.Hero, p.HeroPower, p.Weapon }.Concat(p.Board).Concat(p.Hand.Where(c => c.EntityId != except)).Concat(p.Locations)
                 .Concat(p.Auras).Concat(p.Quests).Concat(p.QuestEffects).Concat(p.DeckAdded).Concat(p.DeckUpgraded).Where(c => c != null).Select(c => string.Join(",", c.EntityId, c.CardId, c.Cost, c.Attack,
                     c.Health, c.Armor, c.Durability, c.Taunt, c.DivineShield, c.Frozen, c.Stealth, c.Immune, c.CantAttack, c.AttackLimit,
                     string.Join(",", c.Tags.Where(t => t.Key != GameTag.ZONE_POSITION).OrderBy(t => (int)t.Key).Select(t => (int)t.Key + "=" + t.Value))))))))

@@ -62,6 +62,7 @@ public sealed class ReplyJob : INodeJob
     private bool actualEnded;
     private readonly List<BotAction> actualWitness = new List<BotAction>();
     private TurnBeam beam;
+    private TurnBeam extraTurnBeam;
     private LethalJob verification;
     private IReadOnlyList<BotAction> verificationLine;
     private double sampleValue;
@@ -106,6 +107,19 @@ public sealed class ReplyJob : INodeJob
     public void StepNode()
     {
         if (IsDone) return; Nodes++;
+        if (extraTurnBeam != null) {
+            extraTurnBeam.StepNode();
+            if (extraTurnBeam.IsDone) {
+                var best = extraTurnBeam.Leaves.Where(n => !double.IsNegativeInfinity(n.Value))
+                    .OrderByDescending(n => n.Value).ThenBy(n => n.Key, StringComparer.Ordinal).FirstOrDefault();
+                if (best != null && best.Value >= 999000) {
+                    Value = Math.Max(Value, 850.0);
+                }
+                extraTurnBeam = null;
+                Finish();
+            }
+            return;
+        }
         if (ended == null) {
             if (Math.Abs(Value) >= 999000) { Finish(); return; }
             // A capped own line can stop inside a pending choice (Discover, Reborn picks): answer it with the
@@ -123,10 +137,26 @@ public sealed class ReplyJob : INodeJob
                 Finish(); return;
             }
             Value = GoldenAblation.LegacyEval ? ended.Evaluate() : ended.Evaluate(evaluator);
-            if (Math.Abs(Value) >= 999000 || ended.Facts.CurrentPlayerId == facts.Own.PlayerId) { Finish(); return; }
+            if (Math.Abs(Value) >= 999000) { Finish(); return; }
+            if (ended.Facts.CurrentPlayerId == facts.Own.PlayerId) {
+                // Bounded 2nd-turn lookahead for queued extra turns (e.g. Time Warp UNG_028t):
+                // strictly bounded by SearchAllowance(samples, replyNodes) (never floors above replyNodes, uses BeamWidth).
+                if (!GoldenAblation.LegacyEval && profile.Fixes.On("archetype-playbooks") && ended.CanExpand && samples > 0 && replyNodes > 0) {
+                    int extraCap = Math.Min(160, replyNodes);
+                    extraTurnBeam = new TurnBeam(ended, s => s.Evaluate(evaluator), extraCap, ReplyModel.BeamWidth, true, evaluator,
+                        prune: profile.Budget.Brain != null && profile.Budget.Brain.Prune);
+                    return;
+                }
+                Finish();
+                return;
+            }
             return;
         }
         if (Samples.Count == 0) {
+            if (ended.IsUnfairFullInfo) {
+                Samples = new[] { new HandSample(Array.Empty<string>(), 1.0) };
+                return;
+            }
             var f = ended.Facts;
             var brain = profile.Budget.Brain;
             Samples = brain != null && brain.ReplyPrior != ReplyPrior.Class
@@ -176,7 +206,7 @@ public sealed class ReplyJob : INodeJob
                 return;
             }
             if (beam == null) {
-                var roots = ReplyModel.SampleRoots(ended, Samples[index], SampleSeed, KeepDeckOrder, searchPolicy: true);
+                var roots = ReplyModel.SampleRoots(ended, Samples[index], SampleSeed, KeepDeckOrder, searchPolicy: !ended.IsUnfairFullInfo);
                 actualRoot = roots.Policy != null ? roots.Actual : null;
                 sampleRoot = roots.Policy ?? roots.Actual;
                 beam = GoldenAblation.LegacyEval ? new TurnBeam(sampleRoot, s => s.Evaluate(), replyNodes, ReplyModel.BeamWidth, true)

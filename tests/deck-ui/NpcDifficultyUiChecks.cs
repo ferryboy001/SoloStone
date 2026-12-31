@@ -8,9 +8,16 @@ internal static class NpcDifficultyUiChecks
             string before = selected;
             int logs = DifficultySelectionHarness.Logs.Count;
             bool accepted = DifficultySelectionHarness.Choose(NpcDifficultyIds.IsLocked(id), id, () => selected = id);
-            check(accepted == NpcDifficultyIds.IsSelectable(id) && selected == (accepted ? id : before),
-                "native row selection accepts known choices and keeps locked selection unchanged: " + id);
-            check(DifficultySelectionHarness.Logs.Count == logs + (accepted ? 0 : 1), "locked native click logs exactly once");
+            check(accepted && NpcDifficultyIds.IsSelectable(id) && selected == id,
+                "native row selection accepts all known unlocked choices including Extreme: " + id);
+            check(DifficultySelectionHarness.Logs.Count == logs, "unlocked native click does not log refusal");
+        }
+        {
+            string before = selected;
+            int logs = DifficultySelectionHarness.Logs.Count;
+            bool refused = DifficultySelectionHarness.Choose(true, "locked", () => selected = "locked");
+            check(!refused && selected == before && DifficultySelectionHarness.Logs.Count == logs + 1,
+                "locked native click keeps selection unchanged and logs exactly once");
         }
         string path = Path.GetTempFileName();
         try

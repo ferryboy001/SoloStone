@@ -605,7 +605,7 @@ public sealed class NativeMatch
             throw new ArgumentException("Proof match requires opposite exact deck and qualified seed0.");
 #endif
         this.playerDeck = LocalDecks.Get(playerDeck);
-        this.opponentDeck = LocalDecks.Get(opponentDeck);
+        this.opponentDeck = NpcWorldRuntime.ApplyMatchTech(LocalDecks.Get(opponentDeck), this.playerDeck);
         playerHero = ResolveHero(this.playerDeck.Hero);
         playerCards = this.playerDeck.Build();
         // By-key decks are loaners and Arena decks: only Arena carries per-copy premiums (frozen at pick time).
@@ -620,7 +620,7 @@ public sealed class NativeMatch
         if (player == null) throw new ArgumentNullException(nameof(player));
         playerDeck = LocalProfile.PlayableDeck(player.Name, player.Hero, player.CardIds,
             player.Sideboards.Select(row => new LocalSideboard { Source = row.Key, Cards = row.Value.ToList() }), player.IsClassic ? LocalProfile.ClassicFormat : player.IsWild ? LocalProfile.WildFormat : null);
-        opponentDeck = LocalDecks.Get(opponent);
+        opponentDeck = NpcWorldRuntime.ApplyMatchTech(LocalDecks.Get(opponent), playerDeck);
         playerHero = ResolveHero(playerDeck.Hero);
         playerCards = playerDeck.Build();
         premiumDeckCards = PremiumEntries(playerCards.Select(card => card.Id), cardEntries);

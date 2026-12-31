@@ -32,10 +32,18 @@ public sealed class NpcProfile
         copy.SkillRollId = rollId;
         return copy;
     }
+    internal bool UnfairFullInfo { get; private set; }
+    internal NpcProfile WithUnfairFullInfo(bool unfair)
+    {
+        if (UnfairFullInfo == unfair) return this;
+        var copy = (NpcProfile)MemberwiseClone();
+        copy.UnfairFullInfo = unfair;
+        return copy;
+    }
     public NpcProfile WithFixes(AiFixes fixes) => new NpcProfile(Id, Version, DisplayName, DeckId, HeroSkin,
-        CardBack, Personality, Budget, PlanId, HeroSkinPower, fixes).WithArenaPlay(Arena, SkillRollId);
+        CardBack, Personality, Budget, PlanId, HeroSkinPower, fixes).WithArenaPlay(Arena, SkillRollId).WithUnfairFullInfo(UnfairFullInfo);
     public NpcProfile WithBudget(Budget budget) => new NpcProfile(Id, Version, DisplayName, DeckId, HeroSkin,
-        CardBack, Personality, budget, PlanId, HeroSkinPower, Fixes).WithArenaPlay(Arena, SkillRollId);
+        CardBack, Personality, budget, PlanId, HeroSkinPower, Fixes).WithArenaPlay(Arena, SkillRollId).WithUnfairFullInfo(UnfairFullInfo);
 }
 
 public sealed class Personality
@@ -273,15 +281,16 @@ public sealed class DeckPlan
     public IReadOnlyList<DiscoverPreference> DiscoverPreferences { get; }
     public IReadOnlyList<RewindPreference> RewindPreferences { get; }
     public EvaluatorWeights Weights { get; }
+    public DeckPlaybook Playbook { get; }
     public DeckPlan(string id, string deckId, IEnumerable<MatchupClasses> matchupClasses,
         IEnumerable<MulliganRule> mulliganRules, IEnumerable<CardRoleEntry> cardRoles, IEnumerable<HoldRule> holds,
         IEnumerable<RemovalThreshold> removalThresholds, IEnumerable<AggressionPoint> aggressionCurve,
         IEnumerable<PlanHint> hints, IEnumerable<DiscoverPreference> discoverPreferences,
-        IEnumerable<RewindPreference> rewindPreferences, EvaluatorWeights weights)
+        IEnumerable<RewindPreference> rewindPreferences, EvaluatorWeights weights, DeckPlaybook playbook = null)
     { Id = id; DeckId = deckId; MatchupClasses = GoldenData.Copy(matchupClasses); MulliganRules = GoldenData.Copy(mulliganRules);
       CardRoles = GoldenData.Copy(cardRoles); Holds = GoldenData.Copy(holds); RemovalThresholds = GoldenData.Copy(removalThresholds);
       AggressionCurve = GoldenData.Copy(aggressionCurve); Hints = GoldenData.Copy(hints);
-      DiscoverPreferences = GoldenData.Copy(discoverPreferences); RewindPreferences = GoldenData.Copy(rewindPreferences); Weights = weights; }
+      DiscoverPreferences = GoldenData.Copy(discoverPreferences); RewindPreferences = GoldenData.Copy(rewindPreferences); Weights = weights; Playbook = playbook; }
 }
 
 public sealed class GoldenContext

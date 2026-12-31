@@ -89,7 +89,7 @@ internal static class RunBossPilot
         int losses = Math.Max(0, encounter.PlayerLosses);
         hardTarget = Math.Max(DuelsRatingFloor,
             baseRating + wins * DuelsRatingPerWin - losses * DuelsRatingPerLoss + DuelsRatingBonus(encounter.PlayerDuelsRating));
-        if (difficulty == null || difficulty.IsHard) return hardTarget;
+        if (difficulty == null || !difficulty.IsShifted) return hardTarget;
         return Math.Max(DuelsRatingFloor, hardTarget - difficulty.ShiftRating);
     }
 
@@ -104,7 +104,7 @@ internal static class RunBossPilot
         while (tierIndex >= 0 && tiers.Tiers[tierIndex].Id == "elite") tierIndex--;
         if (tierIndex < 0) return null;
         SkillProfile baseSkill = tiers.Tiers[tierIndex];
-        if (difficulty.IsHard) return baseSkill;
+        if (!difficulty.IsShifted) return baseSkill;
         int position = difficulty.RatingPosition(hardTarget);
         return difficulty.Apply(baseSkill, tiers.Tiers[0], position);
     }
