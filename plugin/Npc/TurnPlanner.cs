@@ -548,7 +548,16 @@ internal sealed class TurnBeam : INodeJob
     }
     private void VerifyWin(TurnLine line, bool projected)
     {
-        if (endTurn) { Win(line); return; } // ReplyModel verifies opponent lethal itself.
+        if (endTurn) {
+            // ReplyModel verifies the witness across fresh seeds. A lucky win must leave room to find a reliable line.
+#if ENGINE_SOURCE
+            if (line.State.RandomDraws > rootState.RandomDraws) {
+                if (Nodes >= cap) { Capped = true; Finish(); }
+                return;
+            }
+#endif
+            Win(line); return;
+        }
         var witness = new List<BotAction>(line.Actions);
         if (projected) {
             var end = line.EndTurnAction = line.State.Actions.FirstOrDefault(a => a.Type == PlayerTaskType.END_TURN);
@@ -681,14 +690,21 @@ internal sealed class TurnBeam : INodeJob
             score += DeckPlaybook.ActionOrderBonus(f, a, plan.Plan.Playbook);
         return score;
     }
+    internal static IOrderedEnumerable<TurnLine> RankReplyLeaves(IEnumerable<TurnLine> leaves) =>
+        leaves.OrderByDescending(n => n.Value)
+#if ENGINE_SOURCE
+            .ThenBy(n => n.Value >= 999000 ? n.State.RandomDraws : 0)
+#endif
+            .ThenBy(n => n.Value >= 999000 ? n.Actions.Count : 0)
+            .ThenBy(n => n.Key, StringComparer.Ordinal);
+
     private void Finish()
     {
         // Unknown-draw boundaries and capped prefixes are useful: the live pilot replans after the action.
         foreach (var node in next.Concat(frontier))
             if (node.Actions.Count > 0 || firstAction == null && node.State.Actions.Any(a => a.Type == PlayerTaskType.END_TURN)) Leaves.Add(node);
         if (endTurn) {
-            var finalists = Leaves.GroupBy(n => n.Key).Select(g => g.First())
-                .OrderByDescending(n => n.Value).ThenBy(n => n.Key, StringComparer.Ordinal).Take(width).ToArray();
+            var finalists = RankReplyLeaves(Leaves.GroupBy(n => n.Key).Select(g => g.First())).Take(width).ToArray();
             Leaves.Clear(); Leaves.AddRange(finalists); horizon = 0;
         } else IsDone = true;
     }

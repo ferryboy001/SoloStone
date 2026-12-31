@@ -217,8 +217,7 @@ public sealed class ReplyJob : INodeJob
             }
             beam.StepNode();
             if (beam.IsDone) {
-                var best = beam.Leaves.Where(n => !double.IsNegativeInfinity(n.Value))
-                    .OrderByDescending(n => n.Value).ThenBy(n => n.Key, StringComparer.Ordinal).FirstOrDefault();
+                var best = TurnBeam.RankReplyLeaves(beam.Leaves.Where(n => !double.IsNegativeInfinity(n.Value))).FirstOrDefault();
                 if (best == null && beam.Leaves.Count > 0) throw new InvalidOperationException("No settled reply leaf.");
                 double score = best == null ? Value : -best.Value;
                 if (actualRoot != null && best != null && best.Actions.Count > 0) {
