@@ -9081,7 +9081,7 @@ public sealed class NativeMatch
         if (privateOffer == BotPlayerId && (zone == EngineZone.SETASIDE || zone == EngineZone.REMOVEDFROMGAME)) return true;
         if (privateOffer == HumanPlayerId && (zone == EngineZone.SETASIDE || zone == EngineZone.INVALID))
             for (var next = HumanSeat.Choice?.NextChoice; next != null; next = next.NextChoice)
-                if (next.Choices.Contains(id)) return true;
+                if (next.Choices != null && next.Choices.Contains(id)) return true;
         int privateHandOwner = resetEntities != null ? TagValue(tags, SabberStoneCore.Actions.ShatterRules.PrivateHandOwner)
             : Game.IdEntityDic.TryGetValue(id, out var shatter) ? shatter[SabberStoneCore.Actions.ShatterRules.PrivateHandOwner] : 0;
         if (privateHandOwner == BotPlayerId &&
