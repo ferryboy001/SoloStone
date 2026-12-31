@@ -7,8 +7,7 @@ using System.Reflection.Metadata.Ecma335;
 using System.Text.RegularExpressions;
 
 // Inspect metadata and rewrite client IL without starting Unity or invoking the client.
-string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
-if (!Directory.Exists(Path.Combine(root, "references/game"))) root = Directory.GetCurrentDirectory();
+string root = RepoRoot.Find("plugin/client-bindings.txt") ?? throw new DirectoryNotFoundException("SoloStone repository");
 var argumentsList = args.ToList();
 bool runtimeGuardOnly = argumentsList.Remove("--runtime-guard-only");
 string gameReferences = Path.Combine(root, "references/game");

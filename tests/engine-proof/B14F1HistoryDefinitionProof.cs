@@ -25,6 +25,20 @@ internal static class B14F1HistoryDefinitionProof
             Core2026Proof.Check(SnapshotCodec.EncodeDefinition(restored) == encoded,
                 "held definition round-trip bytes: " + id);
         }
+        var editable = Cards.FromId("CS2_182").Clone();
+        string unedited = SnapshotCodec.EncodeDefinition(editable);
+        editable.ApplyUserOverride(cost: 1, attack: 7, health: 9);
+        editable.ApplyEffectOverride("damage:3", 5);
+        string edited = SnapshotCodec.EncodeDefinition(editable);
+        var restoredEdit = SnapshotCodec.DecodeDefinition(edited);
+        Core2026Proof.Check(restoredEdit.Cost == 1 && restoredEdit.ATK == 7 && restoredEdit.Health == 9
+            && restoredEdit.PrintedCost == 4 && restoredEdit.EffectValue("damage:3", 3) == 5
+            && SnapshotCodec.EncodeDefinition(restoredEdit) == edited, "card editor definition round trips the active edits");
+        restoredEdit.ClearUserOverride();
+        restoredEdit.ClearEffectOverrides();
+        Core2026Proof.Check(SnapshotCodec.EncodeDefinition(restoredEdit) == unedited,
+            "clearing all edits restores the historical definition layout");
+
         var ritual = SnapshotCodec.DecodeDefinition(Batch13Ritual);
         Core2026Proof.Check(ritual.Id == "EDR_461" && ritual.AssetId == 114300 && !ReferenceEquals(ritual, Cards.FromId(ritual.Id)),
             "batch-13 detached definition retains identity");

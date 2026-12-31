@@ -205,6 +205,9 @@ internal static class DarkWanderer2023Proof
             boss.SecretZone.All(s => s.ActivatedTrigger != null && s[GameTag.SECRET] == 1 &&
                 s[GameTag.CLASS] == (int)CardClass.WARRIOR),
             "Setup arms the three Warrior Visions directly in the Secret zone");
+        var snap = Game.LoadSnapshot(g.SaveSnapshot());
+        Check(snap.Player2.SecretZone.Count == 3 && !DarkWanderer2023Rules.IsPhase2(snap),
+            "The 2023 encounter setup survives a snapshot round-trip");
         var secretIds = boss.SecretZone.Select(s => s.Id).ToHashSet();
         var secretFulls = g.PowerHistory.Full.OfType<PowerHistoryFullEntity>()
             .Where(e => secretIds.Contains(e.Entity.Id)).ToList();

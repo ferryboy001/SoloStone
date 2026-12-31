@@ -67,6 +67,8 @@ internal static class NativeFormatLock
             ?? throw new MissingFieldException("Clickable", "m_geometryColliders");
         harmony.Patch(Required(typeof(Options), "GetFormatType", Type.EmptyTypes),
             prefix: new HarmonyMethod(typeof(NativeFormatLock), nameof(ReadFormat)));
+        harmony.Patch(Required(typeof(CollectionManager), "ShouldAccountSeeStandardWild", Type.EmptyTypes),
+            prefix: new HarmonyMethod(typeof(NativeFormatLock), nameof(ShowStandardWild)));
         harmony.Patch(Required(typeof(Options), "SetFormatType", new[] { typeof(FormatType) }),
             prefix: new HarmonyMethod(typeof(NativeFormatLock), nameof(StandardFormat)));
         harmony.Patch(Required(typeof(DeckPickerTrayDisplay), "SwitchFormatTypeAndRankedPlayMode", new[] { typeof(VisualsFormatType) }),
@@ -96,6 +98,38 @@ internal static class NativeFormatLock
     private static bool ClassicAvailable => PlayScreen ? ClassicPlayAvailable
         : !NativeUIProjection.ClassicPickerUnavailable && LocalDecks.ClassicStarters.Count != 0;
     internal static bool WildPlayAvailable => LocalDecks.WildEnabled;
+
+    private static bool ShowStandardWild(ref bool __result)
+    {
+        if (!NativeUIProbe.IsolatedLaunch) return true;
+        __result = WildPlayAvailable;
+        return false;
+    }
+
+    // Maccess can choose a mode from the Hub before the deck picker exists.
+    public static bool TrySelectHubPlayMode(FormatType format, bool casual)
+    {
+        if (!NativeUIProbe.IsolatedLaunch || !SceneMgr.IsInitialized()
+            || SceneMgr.Get().GetMode() != SceneMgr.Mode.HUB || LocalLadder.Profile is not LocalProfile profile
+            || (format != FormatType.FT_STANDARD && (format != FormatType.FT_WILD || casual || !WildPlayAvailable)))
+            return false;
+
+        try
+        {
+            profile.SetPreferredPlayMode(casual, format == FormatType.FT_WILD ? LocalProfile.WildFormat : LocalProfile.StandardFormat);
+            if (profile.PrefersCasual != casual || profile.IsWildPreferred != (format == FormatType.FT_WILD) || profile.IsClassicPreferred)
+                return false;
+            NativeUIProjection.CasualPlayMode = casual;
+            Restore(profile);
+            Options.SetInRankedPlayMode(!casual);
+            return true;
+        }
+        catch (Exception error)
+        {
+            log?.LogWarning("NATIVE_FORMAT Hub selection failed: " + error.Message);
+            return false;
+        }
+    }
 
     // Retail rewrites Classic to Standard in both accessors. Use the same native option
     // slot for Classic, so the deck tray, header and selection all read the same value.

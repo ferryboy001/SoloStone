@@ -238,7 +238,8 @@ namespace SoloStone
                 Process game;
                 try { game=isolated?WindowsSandbox.Start(record,start):Process.Start(start); }
                 catch { LaunchGrant.Remove(reports); throw; }
-                using(var client=game) {
+                using(var client=game)
+                using(var speech=isolated ? ContainerSpeech.Start(reports,run,record.Client) : null) {
                     string identity=WindowsIdentity.GetCurrent().Name;
                     bool timedOut;
                     if(!WaitMarker(client,Path.Combine(reports,"plugin-loaded.txt"),lines=>lines.Length>=2 && lines[0]==run && lines[1]==identity,engine.MarkerSeconds(),out timedOut,()=>ClientCheckFile.Holding(reports,run),bootLog)) {

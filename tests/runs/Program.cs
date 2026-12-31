@@ -239,9 +239,8 @@ internal static class Program
         // with nothing admitted are skipped. Public builds refuse (checked above for every definition that is not ready).
         RunAdmission lootAdmission = RunAdmission.Evaluate(loot, Playable, Labelled, RunClassCards.ClassCards);
         var magePool = lootAdmission.Pool(loot.Bucket("mage-unique"));
-        Check(!magePool.Contains("BE_257"), "Mage Unique excludes unreleased Thaw From Ice");
-        Check(new[] { "KAR_009", "EDR_804", "BE_EVENT_101" }.All(magePool.Contains),
-            "Mage Unique includes historical, active Standard and active extra cards");
+        Check(new[] { "KAR_009", "EDR_804", "BE_257", "BE_EVENT_101" }.All(magePool.Contains),
+            "Mage Unique includes historical, active Standard, Black Empire and active extra cards");
         foreach (var extra in new[] { "BE_036", "BE_EVENT_100", "BE_EVENT_101", "BE_EVENT_102" }.Select(EngineCards.FromId))
             Check(RunClassCards.ClassCards(extra.Class.ToString()).Contains(extra.Id), extra.Id + " remains eligible for its class");
         // #481: class-pool buckets never offer the retail-banned groups (quests, Fabled, Old Gods, three-rune) nor

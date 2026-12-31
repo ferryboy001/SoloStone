@@ -24,6 +24,8 @@ internal static class UnityRuntimeGuard
         var allowed = Directory.EnumerateFiles(gameReferences, "*.dll")
             .Select(Path.GetFileNameWithoutExtension).ToHashSet(StringComparer.Ordinal);
         allowed.UnionWith(new[] { "mscorlib", "System", "System.Core", "System.Xml" });
+        // The Windows/Linux and macOS loader manifests bundle this Unity Mono class library.
+        allowed.Add("System.Xml.Linq");
         // Explicit deployed plugin dependencies; not part of the client's Managed folder.
         allowed.UnionWith(new[] { "BepInEx", "0Harmony", "SabberStoneCore" });
         foreach (var handle in plugin.AssemblyReferences) {

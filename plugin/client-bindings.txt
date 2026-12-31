@@ -1609,6 +1609,7 @@ M	Assembly-CSharp	CollectionManager	RequestDeckContentsForDecksWithoutContentsLo
 M	Assembly-CSharp	CollectionManager	SendCreateDeck	*
 M	Assembly-CSharp	CollectionManager	SetEditedDeck	*
 M	Assembly-CSharp	CollectionManager	SetShowDeckTemplatePageForClass	System.Void(TAG_CLASS,System.Boolean)
+M	Assembly-CSharp	CollectionManager	ShouldAccountSeeStandardWild	()
 M	Assembly-CSharp	CollectionManager	ShouldShowWildToStandardTutorial	(System.Boolean)
 M	Assembly-CSharp	CollectionManager	ShouldShowWildToStandardTutorial	*
 M	Assembly-CSharp	CollectionManager	StartEditingDeck	(CollectionDeck,System.Object)

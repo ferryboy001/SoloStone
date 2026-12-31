@@ -28,8 +28,10 @@ namespace SabberStoneCore.Model.Snapshots
         private readonly List<object> _read = new List<object>();
         private readonly ContinuationRegistry _continuations = ContinuationRegistry.Instance.Value;
         // 0: historical; 1: batch-13; 2: Health cost; 3: displays; 4: held forms/pools; 5: targeting; 6: listener trigger predicates; 7: Discover fallback.
-        // 8: final-charge location slot clearing; 9: adventure power flags.
-        private byte _definitionVersion = 9;
+        // 8: final-charge location slot clearing; 9: adventure power flags; 10: card editor overrides.
+        private const byte CardEditorDefinitionVersion = 10;
+        private byte _definitionVersion = CardEditorDefinitionVersion;
+        private bool _definitionNeedsCardEditorUpgrade;
         private bool _definitionNeedsAdventureUpgrade;
         private bool _definitionNeedsLocationUpgrade;
         private bool _definitionNeedsUpgrade;
@@ -73,6 +75,7 @@ namespace SabberStoneCore.Model.Snapshots
                 if (codec._definitionVersion > 1) { codec._writer.Write((byte)255); codec._writer.Write(codec._definitionVersion); }
                 codec.Write(card, 0);
                 // Detect extensions throughout nested recipes; retain old bytes when all new fields are default.
+                if (codec._definitionNeedsCardEditorUpgrade) return EncodeDefinition(card, CardEditorDefinitionVersion);
                 if (codec._definitionNeedsAdventureUpgrade) return EncodeDefinition(card, (byte)9);
                 if (codec._definitionNeedsLocationUpgrade) return EncodeDefinition(card, (byte)8);
                 if (codec._definitionNeedsDiscoverUpgrade) return EncodeDefinition(card, (byte)7);
@@ -96,7 +99,7 @@ namespace SabberStoneCore.Model.Snapshots
                     if (bytes.Length > 1 && bytes[1] == 255)
                     {
                         codec._reader.ReadByte();
-                        if (bytes.Length < 3 || (codec._definitionVersion = codec._reader.ReadByte()) < 2 || codec._definitionVersion > 9)
+                        if (bytes.Length < 3 || (codec._definitionVersion = codec._reader.ReadByte()) < 2 || codec._definitionVersion > CardEditorDefinitionVersion)
                             throw new SerializationException("Unsupported history definition version.");
                     }
                 }
@@ -336,6 +339,9 @@ namespace SabberStoneCore.Model.Snapshots
             }
             else
             {
+                if (_definitionVersion < CardEditorDefinitionVersion && value is Card edited
+                    && (edited.HasUserOverride || edited.HasEffectOverride))
+                    _definitionNeedsCardEditorUpgrade = true;
                 if (_definitionVersion < 9 && value is Enchants.Power power
                     && (power.RetainEnchantmentActor || power.CreatesOwnRepeatCopy))
                     _definitionNeedsAdventureUpgrade = true;
@@ -380,7 +386,14 @@ namespace SabberStoneCore.Model.Snapshots
             field.DeclaringType == typeof(Enchants.Power)
                 && (field.Name == "<RetainEnchantmentActor>k__BackingField" || field.Name == "<CreatesOwnRepeatCopy>k__BackingField");
 
+        private static bool CardEditorDefinitionField(FieldInfo field) =>
+            field.DeclaringType == typeof(Card) && (field.Name == "userOverride" || field.Name == "effectValues"
+                || field.Name == "printedCost" || field.Name == "printedAttack" || field.Name == "printedHealth"
+                || field.Name == "printedDurability" || field.Name == "printedHealthPresent" || field.Name == "printedDurabilityPresent"
+                || field.Name == "printedEnchantmentEffects" || field.Name == "printedAuraEffects");
+
         private IEnumerable<FieldInfo> Fields(Type type) => SnapshotSchema.Fields(type).Where(field =>
+            !(_definitionVersion < CardEditorDefinitionVersion && CardEditorDefinitionField(field)) &&
             !(_definitionVersion < 9 && AdventurePowerDefinitionField(field)) &&
             !(_definitionVersion < 8 && field.DeclaringType == typeof(Enchants.LocationActivation)
                 && field.Name == nameof(Enchants.LocationActivation.ClearsSlotBeforeFinalEffect)) &&

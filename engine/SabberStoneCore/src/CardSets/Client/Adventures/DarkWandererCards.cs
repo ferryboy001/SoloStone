@@ -343,6 +343,10 @@ namespace SabberStoneCore.CardSets.Client.Adventures
 
         public static bool EnteredSecretCowLevel(Game game) => game.Player2[Entered] != 0;
 
+        // Snapshot definitions are serialized by reference, so the encounter trigger must use a stable task instance.
+        internal static readonly CustomTask RetrySummonPortalTask = new CustomTask(RetrySummonPortal);
+        private static void RetrySummonPortal(Game g, Controller c, IEntity s, IPlayable t, TaskStack stack) => TrySummonPortal(g);
+
         public static void Setup2017Encounter(Game game, IReadOnlyList<string> cowKingDeck = null,
             IReadOnlyList<string> forcedSecrets = null)
         {
@@ -371,7 +375,7 @@ namespace SabberStoneCore.CardSets.Client.Adventures
                 boss[(GameTag)(DeckStart + i)] = definitions[i].AssetId;
 
             // Death listeners execute after the dying minion has left its slot.
-            var retry = new CustomTask((g, c, s, t, stack) => TrySummonPortal(g));
+            var retry = RetrySummonPortalTask;
             new MultiTrigger(
                 new Trigger(TriggerType.DEATH) { TriggerSource = TriggerSource.ALL_MINIONS, SingleTask = retry },
                 new Trigger(TriggerType.TURN_START) { EitherTurn = true, SingleTask = retry }).Activate(boss.Hero);
