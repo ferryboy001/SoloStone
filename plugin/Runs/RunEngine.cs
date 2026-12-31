@@ -527,6 +527,7 @@ public sealed class RunEngine
                     if (!string.IsNullOrEmpty(nextPower) && Admission.CanPlay(nextPower))
                         state.CurrentHeroPowerId = nextPower;
                 }
+                if (state.Losses == 2) state.WinsAfterSecondLoss++;
                 if (defeatedId != null) state.Defeated.Add(defeatedId);
                 if (defeatedId != null && state.CheckpointBossId == defeatedId)
                 {

@@ -119,7 +119,7 @@ internal static class NativeDuelsMode
     private static int continuedFrame = -1;
     private static int endScreenSaveAttempts;
     private static string failedFightId;
-    private static (string FightId, RunFightResult Result, bool Conceded)? pendingSettlement;
+    private static (string FightId, RunFightResult Result, bool Conceded, bool DebugFight, LocalDuelsFightFacts Facts)? pendingSettlement;
     private static float nextSettlementRetryAt;
     private static (RunWriteKind Kind, int Index)? committedRewardWrite;
     private static bool pendingQuelDelarRefresh;
@@ -531,12 +531,27 @@ internal static class NativeDuelsMode
             RunFightResult result = outcome.Result == "Won" ? RunFightResult.Won
                 : outcome.Result == "Lost" ? RunFightResult.Lost
                 : RunFightResult.Tied;
-            pendingSettlement = (activeFightId, result, match.HumanConceded);
+            bool debugFight = match.DebugScenario != null || match.NpcConcededForTest || match.HumanDefeatedForTest;
+            LocalDuelsFightFacts facts = result == RunFightResult.Won
+                ? ExtractFightFacts(match, LocalLadder.Profile?.RunOf(definition))
+                : null;
+            pendingSettlement = (activeFightId, result, match.HumanConceded, debugFight, facts);
             firstAttempt = true;
         }
         if (!firstAttempt && !forceRetry) return;
         if (!TryFlushPendingSettlement(refreshOnDeferred: false))
             nextSettlementRetryAt = UnityEngine.Time.realtimeSinceStartup + 2f;
+    }
+
+    private static LocalDuelsFightFacts ExtractFightFacts(NativeMatch match, RunState currentRun)
+    {
+#if ENGINE_SOURCE
+        if (match?.Game?.HistoryFacts == null || currentRun == null || definition == null) return null;
+        return DuelsAchievements.ExtractFightFacts(match.Game.HistoryFacts, match.Game.Player1.Id,
+            currentRun.SignatureTreasure, definition.ActiveTreasuresFor(currentRun.Class));
+#else
+        return null;
+#endif
     }
 
     private static bool TryFlushPendingSettlement(bool refreshOnDeferred = true)
@@ -546,14 +561,26 @@ internal static class NativeDuelsMode
         if (profile == null) return false;
         try
         {
+            int featsBefore = profile.DuelsFeatCount;
             RunState updated = profile.ResolveRunFight(engine, pending.FightId, pending.Result, out _,
-                conceded: pending.Conceded);
+                conceded: pending.Conceded, debugFight: pending.DebugFight, duelsFacts: pending.Facts);
             pendingSettlement = null;
             bool matchedActiveFight = activeFightId == pending.FightId;
             if (matchedActiveFight)
                 fightSettled = true;
-            if (updated != null && updated.Status != RunStatus.Active)
+            var featRewards = profile.DuelsFeatRewardsSince(featsBefore);
+            if ((updated != null && updated.Status != RunStatus.Active) || featRewards.Dust)
                 NativeCrafting.RefreshProfileDust(profile);
+            if (featRewards.HeroSkin && CollectionManager.Get() != null)
+            {
+                try { NativeUIProbe.RefreshHeroSkins(); }
+                catch (Exception error) { log?.LogWarning("DUELS hero skins refresh: " + error.Message); }
+            }
+            if (featRewards.CardBack)
+            {
+                try { NativeUIProbe.RefreshCardBacks(); }
+                catch (Exception error) { log?.LogWarning("DUELS card backs refresh: " + error.Message); }
+            }
             log?.LogInfo("DUELS fight settled id=" + pending.FightId + " result=" + pending.Result
                 + " record=" + updated?.BossesDefeated + "-" + updated?.Losses + " status=" + updated?.Status);
             RepublishServerKey("settle");

@@ -522,6 +522,7 @@ public sealed class NativeMatch
     public Func<bool> NativeNpcStartingTaunt { get; set; }
     public bool OpponentConceded { get; private set; }
     internal bool NpcConcededForTest { get; private set; }
+    internal bool HumanDefeatedForTest { get; private set; }
     public bool HumanConceded { get; private set; }
     private int npcTurn = -1, recorderOptionIndex = -1, publicEventIndex;
     private bool npcStopped, resultRecorded;
@@ -1844,6 +1845,10 @@ public sealed class NativeMatch
             {
                 NpcConcededForTest = Game.State == State.COMPLETE;
                 OpponentConceded = wasConceded || NpcConcededForTest;
+            }
+            else if (Game.State == State.COMPLETE)
+            {
+                HumanDefeatedForTest = true;
             }
         }
         SendHistory(Game.PowerHistory.Last);

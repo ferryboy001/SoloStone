@@ -432,6 +432,8 @@ public sealed class LocalProfileData
     public bool ShouldSerializeBossBrawlStats() => BossBrawlStats?.Count > 0;
     public List<LocalBossBrawlFeatUnlock> BossBrawlFeatUnlocks = new List<LocalBossBrawlFeatUnlock>();
     public bool ShouldSerializeBossBrawlFeatUnlocks() => BossBrawlFeatUnlocks?.Count > 0;
+    public List<LocalDuelsFeatUnlock> DuelsFeatUnlocks = new List<LocalDuelsFeatUnlock>();
+    public bool ShouldSerializeDuelsFeatUnlocks() => DuelsFeatUnlocks?.Count > 0;
     public List<string> PendingAchievementToastMatchIds = new List<string>();
     [XmlIgnore] public bool PendingAchievementToastMatchIdsSpecified;
     public LocalCardTokens CardTokens = new LocalCardTokens();
@@ -790,6 +792,8 @@ public sealed class LocalRunRecord
     public int BossesDefeated;
     public int Losses;
     public bool ShouldSerializeLosses() => Losses > 0;
+    public int WinsAfterSecondLoss;
+    public bool ShouldSerializeWinsAfterSecondLoss() => WinsAfterSecondLoss > 0;
     public string HeroPower;
     public string SignatureTreasure;
     public string NextBoss;
@@ -937,7 +941,8 @@ public sealed partial class LocalProfile : IDisposable
     // V36: Rumble Run feats, Rikkar & Troll Champion hero skins, and Shrine persistence (SelectedShrineId,
     // LastPlayedShrineId, LastLostToShrineId, ClearedShrines) that V35 rejects on load; every V35 save upgrades with a .v35.bak backup.
     // V36 also persists the optional Mercenaries mode slot.
-    private const int CurrentVersion = 36;
+    // V37 persists Wizard Duels feats and unlocks plus the two restored solo brawls.
+    private const int CurrentVersion = 37;
     internal const int MaxDoomBestFriends = 20;
     internal const string BestFriendForeverCardId = "TB_TempleOutrun_Lender";
     internal static bool IsDoomMode(string id) => id == "doom-in-the-tomb-1" || id == "doom-in-the-tomb-2";
@@ -1177,6 +1182,21 @@ public sealed partial class LocalProfile : IDisposable
     public string Rank => RankName(Stars);
     public LocalAchievementState Achievements => Copy(data.Achievements);
     internal LocalProfileData FeatsSnapshot() => Snapshot();
+    internal int DuelsFeatCount => data.DuelsFeatUnlocks.Count;
+    internal (bool Dust, bool HeroSkin, bool CardBack) DuelsFeatRewardsSince(int startIndex)
+    {
+        bool dust = false, heroSkin = false, cardBack = false;
+        var list = data.DuelsFeatUnlocks;
+        for (int i = Math.Max(0, startIndex); i < list.Count; i++)
+        {
+            var reward = LocalAchievementCatalog.Get(list[i]?.Id)?.Reward;
+            if (reward == null) continue;
+            if (reward.Dust > 0) dust = true;
+            if (reward.HeroSkinId != null) heroSkin = true;
+            if (reward.CardBackId > 0) cardBack = true;
+        }
+        return (dust, heroSkin, cardBack);
+    }
     public string PendingNonMatchAchievementNoticeId => data.PendingNonMatchAchievementNoticeId
         ?? data.DungeonRunFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
         ?? data.MonsterHuntFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
@@ -1186,7 +1206,8 @@ public sealed partial class LocalProfile : IDisposable
         ?? data.RumbleRunFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
         ?? data.CoopFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
         ?? data.TavernBrawlFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
-        ?? data.BossBrawlFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id;
+        ?? data.BossBrawlFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id
+        ?? data.DuelsFeatUnlocks.FirstOrDefault(row => !row.Shown && !RunFeatHidden(row.Id))?.Id;
 
 #if STANDARD_PROOF
     internal static LocalProfile OpenSnapshot(string path)
@@ -1200,7 +1221,7 @@ public sealed partial class LocalProfile : IDisposable
 
     // Versions the constructor loads (older ones are upgraded in place). The startup preflight shares this so the two cannot drift.
     internal static bool IsSupportedVersion(int version) =>
-        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == 30 || version == AdventureFeatsVersion || version == 32 || version == 33 || version == 34 || version == 35 || version == CurrentVersion;
+        version == 13 || version == 14 || version == 15 || version == ClassicMigrationVersion || version == 17 || version == 18 || version == 19 || version == 20 || version == 21 || version == 22 || version == 23 || version == 24 || version == 25 || version == 26 || version == 27 || version == 28 || version == 29 || version == 30 || version == AdventureFeatsVersion || version == 32 || version == 33 || version == 34 || version == 35 || version == 36 || version == CurrentVersion;
 
     public LocalProfile(string path) : this(path, false) { }
 
@@ -2927,6 +2948,8 @@ public sealed partial class LocalProfile : IDisposable
             CheckpointBossHealth = row.CheckpointBossHealth, CheckpointSoulstone = row.CheckpointSoulstone }).ToList(),
         BossBrawlFeatUnlocks = (source.BossBrawlFeatUnlocks ?? new List<LocalBossBrawlFeatUnlock>()).Select(row => new LocalBossBrawlFeatUnlock {
             Id = row.Id, UnlockedUtc = row.UnlockedUtc, Shown = row.Shown, Unclaimed = row.Unclaimed }).ToList(),
+        DuelsFeatUnlocks = source.DuelsFeatUnlocks.Select(row => new LocalDuelsFeatUnlock {
+            Id = row.Id, UnlockedUtc = row.UnlockedUtc, Shown = row.Shown, Unclaimed = row.Unclaimed }).ToList(),
         PendingAchievementToastMatchIds = AchievementToastIds(source).ToList(), PendingAchievementToastMatchIdsSpecified = true,
         CardTokens = Copy(source.CardTokens), DeckKits = source.DeckKits.Select(Copy).ToList(), Trophies = source.Trophies.Select(Copy).ToList(),
         LegendDeck = Copy(source.LegendDeck), MilestoneCatchUp = Copy(source.MilestoneCatchUp), Welcome = Copy(source.Welcome),
@@ -3389,6 +3412,8 @@ public sealed partial class LocalProfile : IDisposable
             Require(Ids(run.BossesFought) && Ids(run.Defeated)
                 && (run.Defeated.Count == run.BossesDefeated || isDuels)
                 && run.Losses >= 0
+                && run.WinsAfterSecondLoss >= 0 && run.WinsAfterSecondLoss <= run.BossesDefeated
+                && (run.WinsAfterSecondLoss == 0 || run.Losses >= 2)
                 && (run.HeroPower == null || ValidName(run.HeroPower, 64))
                 && (run.SignatureTreasure == null || ValidName(run.SignatureTreasure, 64))
                 && (run.ChosenBuckets == null || (run.ChosenBuckets.All(id => ValidName(id, 64))
@@ -4048,7 +4073,7 @@ public sealed partial class LocalProfile : IDisposable
         CompletedTavernIds = run.CompletedTavernIds.ToList(),
         BossesFought = run.BossesFought?.ToList(), Defeated = run.Defeated?.ToList(),
         ChosenBuckets = run.ChosenBuckets?.ToArray(),
-        BossesDefeated = run.BossesDefeated, Losses = run.Losses, HeroPower = run.HeroPower, SignatureTreasure = run.SignatureTreasure,
+        BossesDefeated = run.BossesDefeated, Losses = run.Losses, WinsAfterSecondLoss = run.WinsAfterSecondLoss, HeroPower = run.HeroPower, SignatureTreasure = run.SignatureTreasure,
         NextBoss = run.NextBoss, LostTo = run.LostTo, PendingRewards = run.PendingRewards?.ToList(),
         Offer = run.Offer == null ? null : new LocalRunOffer { Kind = run.Offer.Kind,
             Options = run.Offer.Options?.Select(o => o == null ? null

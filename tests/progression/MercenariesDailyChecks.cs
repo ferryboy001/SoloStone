@@ -97,7 +97,7 @@ internal static class MercenariesDailyChecks
         v30 = File.ReadAllBytes(path);
         using (var profile = new LocalProfile(path))
         {
-            Check(LocalProfile.SaveVersion == 36 && !LocalProfile.IsSupportedVersion(37), "V36 schema guarded");
+            Check(LocalProfile.SaveVersion == 37 && LocalProfile.IsSupportedVersion(36) && !LocalProfile.IsSupportedVersion(38), "V36 migrates to V37");
             Check(XDocument.Load(path).Root.Element("Version").Value == "36" && File.ReadAllBytes(path + ".v30.bak").SequenceEqual(v30),
                 "exact V30 backup and migration");
             Check(Quest(profile, accepted).Status == MercenariesDailyQuestStatus.Complete, "daily task persisted across migration");
