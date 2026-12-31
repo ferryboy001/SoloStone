@@ -70,6 +70,8 @@ crafting = (root / 'plugin/NativeCrafting.cs').read_text()
 synchronize = block(crafting, r'    private static void Synchronize\(')
 rematch = (root / 'plugin/LocalRematch.cs').read_text()
 profile = rematch[rematch.index('public sealed partial class LocalProfile'):]
+# Pocket-meta signals depend on the NPC world; the projection harness only needs the rematch members below them.
+profile = profile[:profile.index('{') + 1] + '\n' + profile[profile.index('    // Matchmaker seed root:'):]
 Path(sys.argv[1]).write_text('using System;\nusing System.Collections.Generic;\nusing System.Linq;\ninternal static partial class NativeUIProbe {\n' + '\n'.join(parts) + '\n}\ninternal static partial class NativeCrafting {\n' + synchronize + '\n}\n' + profile)
 
 cosmetics = (root / 'plugin/NativeCosmetics.cs').read_text()
