@@ -649,7 +649,7 @@ public static class WildArchetypePlaybookTests
         EnemyHand(holdGame, "CS2_120");
         var coldlightHold = Hand(holdGame, "EX1_050");
         Check(PlaybookOnlyScore(holdGame, plan) >= 7.0,
-            "holding lone Coldlight against small enemy hand awards +7.5 bonus");
+            "holding lone Coldlight against small enemy hand reserves the mill payoff");
         var holdResult = Plan(holdGame, plan);
         Check(!Plays(holdResult, coldlightHold),
             "TurnPlanner holds lone Coldlight Oracle against small enemy hand: " + Describe(holdResult));

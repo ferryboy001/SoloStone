@@ -658,7 +658,7 @@ public sealed partial class DeckPlanEvaluator
         if (!hasPair && HasBoardCard(own.Board, "LOE_077")) hasPair = true;
 
         if (hasColdlight && !hasPair && enemy.Hand.Count < 7 && enemy.DeckCount > 4)
-            score += 7.5 * holdScale;
+            score += 12.0 * holdScale;
 
         if (hasVanish && enemy.Board.Count < 3 && enemy.Hand.Count < 8 && ownLife > 14)
             score += 8.0 * holdScale;
