@@ -196,7 +196,7 @@ internal static class SoloBrawlFeatChecks
         finally { LocalProfile.RunClock = savedClock; }
 
         // Doom in the Tomb (Weeks 1 & 2): independent active runs, exact 40/60-min boundaries,
-        // Best Friend Forever cross-week/cross-hero persistence (cap 20, isolated from non-Doom), and V34->V35 upgrade.
+        // Best Friend Forever cross-week/cross-hero persistence (cap 20, isolated from non-Doom), and V34 to current upgrade.
         var doom1Def = RunDefinition.Parse(File.ReadAllText(Path.Combine(RepoRoot.Find("data/runs/doom-in-the-tomb-1-v1.json"), "data/runs/doom-in-the-tomb-1-v1.json")));
         var doom2Def = RunDefinition.Parse(File.ReadAllText(Path.Combine(RepoRoot.Find("data/runs/doom-in-the-tomb-2-v1.json"), "data/runs/doom-in-the-tomb-2-v1.json")));
         var doom1Engine = new RunEngine(RunAdmission.Evaluate(doom1Def, _ => true, _ => true));
@@ -249,7 +249,7 @@ internal static class SoloBrawlFeatChecks
                     "Best Friend Forever persistence never leaks into non-Doom adventures");
             }
 
-            // V34 -> V35 upgrade creates .v34.bak cleanly.
+            // V34 to current upgrade creates .v34.bak cleanly.
             var v34Data = LocalProfile.ReadFile(doomPath);
             v34Data.Version = 34;
             string v34Path = Path.Combine(root, "doom-v34-upgrade.xml");
@@ -257,10 +257,71 @@ internal static class SoloBrawlFeatChecks
                 new System.Xml.Serialization.XmlSerializer(typeof(LocalProfileData)).Serialize(output, v34Data);
             using (var upgraded = new LocalProfile(v34Path))
                 Check(LocalProfile.ReadFile(v34Path).Version == LocalProfile.SaveVersion && File.Exists(v34Path + ".v34.bak"),
-                    "V34 profile upgrades cleanly to V35 with .v34.bak backup");
+                    "V34 profile upgrades cleanly to the current version with .v34.bak backup");
         }
         finally { LocalProfile.RunClock = savedClock; }
 
-        Console.WriteLine("PASS Solo Brawl feats: League Revived, Blackrock Crash, Doom in the Tomb (Weeks 1 & 2), timed runs, BFF persistence, and V34->V35 upgrade");
+        // Road to Northrend: Reno Practice swap reload persistence, Aviator Bob loss detour reload persistence,
+        // No-Bob + 60/40-min feat boundaries, and V34 to current upgrade backup.
+        var roadDef = RunDefinition.Parse(File.ReadAllText(Path.Combine(RepoRoot.Find("data/runs/road-to-northrend-v1.json"), "data/runs/road-to-northrend-v1.json")));
+        var roadEngine = new RunEngine(RunAdmission.Evaluate(roadDef, _ => true, _ => true));
+        string roadPath = Path.Combine(root, "road-to-northrend-feats.xml");
+        try
+        {
+            var t0 = new DateTimeOffset(2026, 12, 29, 12, 0, 0, TimeSpan.Zero);
+            LocalProfile.RunClock = () => t0;
+            using (var p = new LocalProfile(roadPath))
+            {
+                var r1 = p.StartRun(roadEngine, "MAGE", "TB_RoadToNR_Reno", 111);
+                r1 = p.ResolveRunFight(roadEngine, p.BeginRunFight(roadEngine).Id, RunFightResult.Won);
+                while (r1.Offer != null) r1 = p.ChooseRunReward(roadEngine, 0);
+                Check(r1.CurrentHeroPowerId == "TB_RoadToNR_RenoHP" && r1.NextBoss == "orgrimmar-guard",
+                    "Road to Northrend: Reno swaps to Practice after Round 1");
+                // Lose Round 2 -> Aviator Bob pending tavern.
+                r1 = p.ResolveRunFight(roadEngine, p.BeginRunFight(roadEngine).Id, RunFightResult.Lost);
+                Check(r1.PendingTavernId == "aviator-bob" && r1.Losses == 1,
+                    "Road to Northrend: Round 2 loss stages Aviator Bob");
+            }
+            // Reload from disk and verify Practice + Aviator Bob survive without duplicate rewards.
+            using (var p = new LocalProfile(roadPath))
+            {
+                var resumed = p.RunOf(roadDef);
+                Check(resumed != null && resumed.CurrentHeroPowerId == "TB_RoadToNR_RenoHP"
+                    && resumed.PendingTavernId == "aviator-bob" && resumed.NextBoss == "orgrimmar-guard" && resumed.Offer == null,
+                    "Road to Northrend: Reno Practice and pending Aviator Bob survive cold reload");
+                // Continue from Bob and finish the run at 2401s (40m 1s): Clear + 60-min only (NO No-Bob, NO 40-min).
+                LocalProfile.RunClock = () => t0.AddSeconds(2401);
+                resumed = p.ResolveRunFight(roadEngine, p.BeginRunFight(roadEngine).Id, RunFightResult.Won);
+                while (resumed.Status == RunStatus.Active)
+                    resumed = resumed.Offer != null ? p.ChooseRunReward(roadEngine, 0)
+                        : p.ResolveRunFight(roadEngine, p.BeginRunFight(roadEngine).Id, RunFightResult.Won);
+                Check(Earned(p).SetEquals(new[] {
+                    SoloBrawlAchievements.RoadToNorthrend, SoloBrawlAchievements.RoadToNorthrendUnder60 }),
+                    "Road to Northrend: 1-Bob 2401s clear grants Clear + 60-min only");
+
+                // Second run: Bob-free clear in 2400s (exact 40m): grants No-Bob + 40-min as well.
+                LocalProfile.RunClock = () => t0;
+                var r2 = p.StartRun(roadEngine, "PALADIN", "TB_RoadToNR_Finley", 222);
+                LocalProfile.RunClock = () => t0.AddSeconds(2400);
+                while (r2.Status == RunStatus.Active)
+                    r2 = r2.Offer != null ? p.ChooseRunReward(roadEngine, 0)
+                        : p.ResolveRunFight(roadEngine, p.BeginRunFight(roadEngine).Id, RunFightResult.Won);
+                Check(Earned(p).SetEquals(new[] {
+                    SoloBrawlAchievements.RoadToNorthrend, SoloBrawlAchievements.RoadToNorthrendNoBob,
+                    SoloBrawlAchievements.RoadToNorthrendUnder60, SoloBrawlAchievements.RoadToNorthrendUnder40 }),
+                    "Road to Northrend: Bob-free 2400s clear grants all 4 Road to Northrend feats");
+            }
+            var v34Data = LocalProfile.ReadFile(roadPath);
+            v34Data.Version = 34;
+            string v34Path = Path.Combine(root, "road-v34-upgrade.xml");
+            using (var output = File.Create(v34Path))
+                new System.Xml.Serialization.XmlSerializer(typeof(LocalProfileData)).Serialize(output, v34Data);
+            using (var upgraded = new LocalProfile(v34Path))
+                Check(LocalProfile.ReadFile(v34Path).Version == LocalProfile.SaveVersion && File.Exists(v34Path + ".v34.bak"),
+                    "V34 profile upgrades cleanly to the current version with .v34.bak backup");
+        }
+        finally { LocalProfile.RunClock = savedClock; }
+
+        Console.WriteLine("PASS Solo Brawl feats: League Revived, Blackrock Crash, Doom in the Tomb (Weeks 1 & 2), Road to Northrend, timed runs, BFF persistence, Bob reload, and V34 upgrade");
     }
 }

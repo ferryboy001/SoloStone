@@ -35,6 +35,7 @@ namespace SabberStoneCore.CardSets.Client
             Adventures.LeagueRevivalCards.Apply(Register);
             Adventures.BlackrockCrashCards.Apply(Register);
             Adventures.DoomInTheTombCards.Apply(Register);
+            Adventures.RoadToNorthrendCards.Apply(Register, Modules.ContainsKey);
 
             void RegisterAdventure(string id, Action<Card> configure)
             {

@@ -241,6 +241,10 @@ internal static class SoloBrawlAchievements
     internal const string DoomWeek2 = "solo-brawls-doom-week2";
     internal const string DoomWeek2Under60 = "solo-brawls-doom-week2-60min";
     internal const string DoomWeek2Under40 = "solo-brawls-doom-week2-40min";
+    internal const string RoadToNorthrend = "solo-brawls-road-to-northrend";
+    internal const string RoadToNorthrendNoBob = "solo-brawls-road-to-northrend-no-bob";
+    internal const string RoadToNorthrendUnder60 = "solo-brawls-road-to-northrend-60min";
+    internal const string RoadToNorthrendUnder40 = "solo-brawls-road-to-northrend-40min";
     internal const string AfterTie = "solo-brawls-after-tie";
     internal const string ThreeClears = "solo-brawls-three-clears";
 
@@ -248,7 +252,8 @@ internal static class SoloBrawlAchievements
         ("loe-revival", LeagueRevived, "Solo Brawls: The League of Explorers: Revived!", "Clear The League of Explorers: Revived!", 25, 5, "TB_LEAGUE_REVIVAL_Elise"),
         ("blackrock-crash", BlackrockCrash, "Solo Brawls: Blackrock Crash", "Clear Blackrock Crash.", 25, 8, null),
         ("doom-in-the-tomb-1", DoomWeek1, "Solo Brawls: Doom in the Tomb (Week 1)", "Clear Doom in the Tomb: Week 1.", 25, 8, null),
-        ("doom-in-the-tomb-2", DoomWeek2, "Solo Brawls: Doom in the Tomb (Week 2)", "Clear Doom in the Tomb: Week 2.", 25, 8, null)
+        ("doom-in-the-tomb-2", DoomWeek2, "Solo Brawls: Doom in the Tomb (Week 2)", "Clear Doom in the Tomb: Week 2.", 25, 8, null),
+        ("road-to-northrend", RoadToNorthrend, "Solo Brawls: Road to Northrend", "Clear Road to Northrend.", 25, 8, null)
     };
 
     internal static bool IsMode(string mode) => Brawls.Any(brawl => brawl.Mode == mode);
@@ -259,6 +264,7 @@ internal static class SoloBrawlAchievements
         if (featId == BlackrockRafaam || featId == BlackrockUnder60 || featId == BlackrockUnder40) return "blackrock-crash";
         if (featId == DoomWeek1Under60 || featId == DoomWeek1Under40) return "doom-in-the-tomb-1";
         if (featId == DoomWeek2Under60 || featId == DoomWeek2Under40) return "doom-in-the-tomb-2";
+        if (featId == RoadToNorthrendNoBob || featId == RoadToNorthrendUnder60 || featId == RoadToNorthrendUnder40) return "road-to-northrend";
         return null;
     }
     internal static string BrawlHeroSkin(string featId) =>
@@ -286,6 +292,9 @@ internal static class SoloBrawlAchievements
         yield return (DoomWeek1Under40, "Doom in the Tomb (Week 1): Lightning Run", "Clear Doom in the Tomb: Week 1 in 40 minutes or less.", 25);
         yield return (DoomWeek2Under60, "Doom in the Tomb (Week 2): Speed Run", "Clear Doom in the Tomb: Week 2 in 60 minutes or less.", 10);
         yield return (DoomWeek2Under40, "Doom in the Tomb (Week 2): Lightning Run", "Clear Doom in the Tomb: Week 2 in 40 minutes or less.", 25);
+        yield return (RoadToNorthrendNoBob, "Road to Northrend: Non-Stop Flight", "Clear Road to Northrend without visiting Aviator Bob.", 25);
+        yield return (RoadToNorthrendUnder60, "Road to Northrend: Speed Run", "Clear Road to Northrend in 60 minutes or less.", 10);
+        yield return (RoadToNorthrendUnder40, "Road to Northrend: Lightning Run", "Clear Road to Northrend in 40 minutes or less.", 25);
         yield return (AfterTie, "Solo Brawls: Second Chance", "Clear a Solo Brawl run after tying a boss fight in that run.", 25);
         yield return (ThreeClears, "Solo Brawls: Back for More", "Clear the same Solo Brawl run three times.", 25);
     }

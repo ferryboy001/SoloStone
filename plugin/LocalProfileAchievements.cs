@@ -817,6 +817,12 @@ public sealed partial class LocalProfile
                 if (run.CompletedSeconds > 0 && run.CompletedSeconds <= 3600) Add(SoloBrawlAchievements.DoomWeek2Under60);
                 if (run.CompletedSeconds > 0 && run.CompletedSeconds <= 2400) Add(SoloBrawlAchievements.DoomWeek2Under40);
             }
+            else if (brawl.Mode == "road-to-northrend")
+            {
+                if (run.Losses == 0) Add(SoloBrawlAchievements.RoadToNorthrendNoBob);
+                if (run.CompletedSeconds > 0 && run.CompletedSeconds <= 3600) Add(SoloBrawlAchievements.RoadToNorthrendUnder60);
+                if (run.CompletedSeconds > 0 && run.CompletedSeconds <= 2400) Add(SoloBrawlAchievements.RoadToNorthrendUnder40);
+            }
             int wins = 0;
             foreach (string fought in run.BossesFought)
                 if (wins < run.Defeated.Count && fought == run.Defeated[wins]) wins++;
