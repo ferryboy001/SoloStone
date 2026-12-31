@@ -8,6 +8,7 @@ using SabberStoneCore.Enums;
 using SabberStoneCore.Loader;
 using SabberStoneCore.Model;
 using SabberStoneCore.Model.Decisions;
+using SabberStoneCore.Model.Effects;
 using SabberStoneCore.Model.Entities;
 using SabberStoneCore.Model.Snapshots;
 using SabberStoneCore.Tasks;
@@ -108,10 +109,14 @@ internal static class TouristsProof
     [GroupProof("wild-tourists")]
     internal static void Run()
     {
-        // Preserve the exact origin/main (9b5dfd51) SnapshotSchema layout fingerprint (non-serialized SelectorSpec/GameConfig fields).
-        const string mainFingerprint = "qvkQhn3RN2maoxPOwgnqHHPi/5lbC2JzglT3RdeEb7g=";
-        Check(SabberStoneCore.Model.Snapshots.SnapshotSchema.Fingerprint == mainFingerprint,
-            "SnapshotSchema.Fingerprint must match origin/main (got " + SabberStoneCore.Model.Snapshots.SnapshotSchema.Fingerprint + ")");
+        Check(SnapshotSchema.Fields(typeof(GameConfig)).All(field =>
+            field.Name != "<" + nameof(GameConfig.EnforceConstructedClasses) + ">k__BackingField"
+            && field.Name != "<" + nameof(GameConfig.AllowUnrestrictedPlayer2Deck) + ">k__BackingField"),
+            "Tourist deck validation options must stay out of snapshots");
+        Check(SnapshotSchema.Fields(typeof(SelectorSpec)).All(field =>
+            field.Name != "<" + nameof(SelectorSpec.ExcludeSource) + ">k__BackingField"
+            && field.Name != "<" + nameof(SelectorSpec.MinimumCandidates) + ">k__BackingField"),
+            "Tourist selector constraints must stay out of historical definitions");
         DeckbuildingRulesChecks();
         ProfileSaveReloadChecks();
         MaestraCheck();

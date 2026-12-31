@@ -90,7 +90,7 @@ internal static class MercenariesDailyChecks
             Check(Quest(profile, accepted).CompletionFightId == fight.FightId, "normal clear binds actual fight ID");
         }
         // V30 already appeared in an earlier private draft. Preserve optional
-        // Mercenaries state and backup exact bytes during the V31 migration.
+        // Mercenaries state and back up the exact bytes when upgrading to the current version.
         var xml = XDocument.Load(path);
         xml.Root.Element("Version").Value = "30";
         xml.Save(path);
@@ -98,12 +98,13 @@ internal static class MercenariesDailyChecks
         using (var profile = new LocalProfile(path))
         {
             Check(LocalProfile.SaveVersion == 37 && LocalProfile.IsSupportedVersion(36) && !LocalProfile.IsSupportedVersion(38), "V36 migrates to V37");
-            Check(XDocument.Load(path).Root.Element("Version").Value == "36" && File.ReadAllBytes(path + ".v30.bak").SequenceEqual(v30),
+            Check((int)XDocument.Load(path).Root.Element("Version") == LocalProfile.SaveVersion
+                && File.ReadAllBytes(path + ".v30.bak").SequenceEqual(v30),
                 "exact V30 backup and migration");
             Check(Quest(profile, accepted).Status == MercenariesDailyQuestStatus.Complete, "daily task persisted across migration");
             profile.ClaimMercenariesDaily(accepted);
             Check(Quest(profile, accepted).Status == MercenariesDailyQuestStatus.Claimed, "claim after reopen");
         }
-        Console.WriteLine($"PASS Mercenaries daily visits and V31 migration ({checks} checks)");
+        Console.WriteLine($"PASS Mercenaries daily visits and migration from V30 ({checks} checks)");
     }
 }
