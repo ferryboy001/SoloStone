@@ -412,6 +412,8 @@ public sealed class LocalProfileData
     public bool ShouldSerializeMonsterHuntFeatUnlocks() => MonsterHuntFeatUnlocks?.Count > 0;
     public List<LocalSoloBrawlFeatUnlock> SoloBrawlFeatUnlocks = new List<LocalSoloBrawlFeatUnlock>();
     public bool ShouldSerializeSoloBrawlFeatUnlocks() => SoloBrawlFeatUnlocks?.Count > 0;
+    public int DoomBestFriends;
+    public bool ShouldSerializeDoomBestFriends() => DoomBestFriends > 0;
     public List<LocalDalaranHeistFeatUnlock> DalaranHeistFeatUnlocks = new List<LocalDalaranHeistFeatUnlock>();
     public bool ShouldSerializeDalaranHeistFeatUnlocks() => DalaranHeistFeatUnlocks?.Count > 0;
     public List<LocalTombsOfTerrorFeatUnlock> TombsOfTerrorFeatUnlocks = new List<LocalTombsOfTerrorFeatUnlock>();
@@ -936,6 +938,9 @@ public sealed partial class LocalProfile : IDisposable
     // LastPlayedShrineId, LastLostToShrineId, ClearedShrines) that V35 rejects on load; every V35 save upgrades with a .v35.bak backup.
     // V36 also persists the optional Mercenaries mode slot.
     private const int CurrentVersion = 36;
+    internal const int MaxDoomBestFriends = 20;
+    internal const string BestFriendForeverCardId = "TB_TempleOutrun_Lender";
+    internal static bool IsDoomMode(string id) => id == "doom-in-the-tomb-1" || id == "doom-in-the-tomb-2";
     internal const int SaveVersion = CurrentVersion;
     internal const string ClassicFormat = "Classic";
     internal const string StandardFormat = "Standard";
@@ -2899,6 +2904,7 @@ public sealed partial class LocalProfile : IDisposable
             Id = row.Id, UnlockedUtc = row.UnlockedUtc, Shown = row.Shown, Unclaimed = row.Unclaimed }).ToList(),
         SoloBrawlFeatUnlocks = source.SoloBrawlFeatUnlocks.Select(row => new LocalSoloBrawlFeatUnlock {
             Id = row.Id, UnlockedUtc = row.UnlockedUtc, Shown = row.Shown, Unclaimed = row.Unclaimed }).ToList(),
+        DoomBestFriends = source.DoomBestFriends,
         DalaranHeistFeatUnlocks = source.DalaranHeistFeatUnlocks.Select(row => new LocalDalaranHeistFeatUnlock {
             Id = row.Id, UnlockedUtc = row.UnlockedUtc, Shown = row.Shown, Unclaimed = row.Unclaimed }).ToList(),
         TombsOfTerrorFeatUnlocks = source.TombsOfTerrorFeatUnlocks.Select(row => new LocalTombsOfTerrorFeatUnlock {
